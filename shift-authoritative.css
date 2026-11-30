@@ -65,3 +65,7 @@
 .as-rotation-card strong{font-size:12px;color:#52697d}
 .as-rotation-card .as-description{margin:0;overflow-wrap:anywhere}
 @media(max-width:740px){.as-rotation-groups{grid-template-columns:1fr}.as-rotation-controls .as-refresh{width:100%}}
+
+.as-rotation-leave{margin:16px 0 10px;padding:13px;border:1px solid #d1dfeb;background:#f5f9fc;border-radius:10px}
+.as-rotation-leave h5{font-size:14px;color:#194e74;margin:0 0 8px}
+.as-leave-row{font-size:12px;line-height:1.5;color:#214c6d;margin:7px 0;padding:8px;border-radius:7px;background:#fff;border:1px solid #d9e6ee;overflow-wrap:anywhere}
