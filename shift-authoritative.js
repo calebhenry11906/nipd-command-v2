@@ -176,7 +176,29 @@ function renderRotation(box){
   }else card.append(element("p","Off-pattern does not exclude approved overtime, on-call work or special assignments.","as-description"));
   groups.append(card);
  }
- detail.append(groups,element("p","An employee's unit listing does not establish that they are assigned or available on this date. Approved leave and actual timekeeping must be reconciled before showing shortages.","as-description"));
+ detail.append(groups);
+ const leaveBox=element("section",undefined,"as-rotation-leave");
+ leaveBox.append(element("h5","Approved leave and training · Authorized records"));
+ if(!cache.leaveAvailable){
+  leaveBox.append(element("p","Approved leave records unavailable or access was denied. Coverage status remains unknown.","as-description"));
+ }else{
+  const overlaps=cache.approvedLeave.filter(item=>{
+   const a=chicagoDay(item.start),b=chicagoDay(item.end);
+   return a&&b&&a<=rotationDay&&rotationDay<=b;
+  });
+  if(!overlaps.length)leaveBox.append(element("p","No matching authorized approved records returned for this date. This is NOT confirmation that everyone is available.","as-description"));
+  else{
+   for(const item of overlaps){
+    const row=element("p",undefined,"as-leave-row");
+    const kind=typeof item.kind==="string"?item.kind:"Leave / training";
+    const name=typeof item.employee==="string"?item.employee:"Authorized employee";
+    row.textContent=name+" · "+kind+" · "+date(item.start)+" – "+date(item.end);
+    leaveBox.append(row);
+   }
+   leaveBox.append(element("p","Calendar-date overlap only; this does not establish which shift hours are affected. Verify approved absences and identity matching before certifying coverage.","as-description"));
+  }
+ }
+ detail.append(leaveBox,element("p","An employee's unit listing does not establish that they are assigned or available on this date. Approved leave, actual timekeeping and transfers must be reconciled before showing shortages.","as-description"));
  box.append(detail);
 }
 function renderDated(box){
@@ -280,13 +302,16 @@ async function refresh(){
     db.rpc("wf_staffing_readiness",{p_agency:AGENCY}),
     db.rpc("wf_coverage_board",{p_agency:AGENCY}),
     db.rpc("wf_my_agencies"),
-    db.rpc("wf_board",{p_agency:AGENCY})
+    db.rpc("wf_board",{p_agency:AGENCY}),
+    db.rpc("wf_leave_overview",{p_agency:AGENCY})
   ]);
   if(ticket!==requestSeq)return;
   if(results[0].error)throw Error("Authenticated personnel directory is unavailable.");
   const roles=results[3].error?[]:Array.isArray(results[3].data)?results[3].data:[];
   const actorRole=roles.find(x=>x.id===AGENCY)?.rank;
-  cache={people:safeDirectory(results[0].data),staff:results[1].error?null:results[1].data,coverage:results[2].error?null:results[2].data,shiftBoard:results[4].error?null:results[4].data,canDemoEdit:["Lieutenant","Captain","Chief"].includes(actorRole)};
+  const leaveAvailable=!results[5].error&&Array.isArray(results[5].data?.approved_calendar);
+  const approvedLeave=leaveAvailable?results[5].data.approved_calendar.filter(r=>r&&r.start&&r.end).map(r=>({start:r.start,end:r.end,kind:r.kind,employee:r.employee})):[];
+  cache={people:safeDirectory(results[0].data),staff:results[1].error?null:results[1].data,coverage:results[2].error?null:results[2].data,shiftBoard:results[4].error?null:results[4].data,approvedLeave,leaveAvailable,canDemoEdit:["Lieutenant","Captain","Chief"].includes(actorRole)};
   render();
  }catch(err){
   if(ticket!==requestSeq)return;
