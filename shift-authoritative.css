@@ -42,3 +42,26 @@
 .as-summary-item strong{font-size:clamp(17px,2.4vw,22px);color:#17456c;font-variant-numeric:tabular-nums}
 .as-summary-item span{font-size:12px;color:#58778e}
 @media(max-width:740px){.as-coverage-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.as-coverage-filters .as-refresh{width:100%}}
+
+/* Two-week patrol rotation: calculated pattern, not a certified assignment */
+.as-rotation-controls{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:16px 0}
+.as-rotation-controls label{display:flex;flex-direction:column;gap:6px;flex:1 1 210px;min-width:0;font-size:12px;font-weight:700;color:#476883}
+.as-rotation-controls input{border:1px solid #bdcddd;border-radius:9px;padding:10px;min-height:44px;min-width:0;width:100%;font:inherit;background:#fff;color:#184060}
+.as-rotation-scroll{overflow-x:auto;border:1px solid #d9e4ee;border-radius:12px;margin:14px 0;max-width:100%}
+.as-rotation-table{border-collapse:collapse;width:100%;min-width:680px;font-size:12px}
+.as-rotation-table th,.as-rotation-table td{padding:10px 9px;border-bottom:1px solid #e2ebf3;text-align:left;vertical-align:middle}
+.as-rotation-table thead th{background:#eaf3fa;color:#204b70;font-weight:750;position:sticky;top:0}
+.as-rotation-table tbody tr:last-child td{border-bottom:0}
+.as-rotation-table tbody tr.as-rotation-selected{background:#f3f9ff}
+.as-date-pick{border:1px solid transparent;border-radius:7px;padding:8px;min-height:40px;background:transparent;color:#1c5179;font-weight:750;cursor:pointer;white-space:nowrap}
+.as-date-pick[aria-pressed="true"]{border-color:#9bc4e6;background:#dceffd}
+.as-pattern-on,.as-pattern-off{display:inline-block;padding:5px 8px;border-radius:7px;font-weight:700;white-space:nowrap}
+.as-pattern-on{background:#e3f3ec;color:#17603f}.as-pattern-off{background:#f0f1f4;color:#5b6470}
+.as-rotation-detail{border:1px solid #d9e6ef;border-radius:12px;padding:15px;margin-top:16px}
+.as-rotation-detail h4{font-size:17px;margin:0 0 13px;color:#17436b}
+.as-rotation-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.as-rotation-card{border:1px solid #d6e2ec;border-radius:10px;padding:13px;min-width:0;display:flex;flex-direction:column;gap:7px;background:#fbfdff}
+.as-rotation-card h5{font-size:14px;margin:0;color:#194e74}
+.as-rotation-card strong{font-size:12px;color:#52697d}
+.as-rotation-card .as-description{margin:0;overflow-wrap:anywhere}
+@media(max-width:740px){.as-rotation-groups{grid-template-columns:1fr}.as-rotation-controls .as-refresh{width:100%}}
