@@ -74,6 +74,20 @@ check("rollback SQL tests denial for lower roles and non-demo targets",()=>{
  assert.match(sql,/Non-demo employee was editable/);
  assert.match(sql,/Supervisor self-edit permitted/);
 });
+check("dated coverage provides date and shift filters without publishing false vacancies",()=>{
+ assert.match(source,/coverageDate/);
+ assert.match(source,/coverageShift/);
+ assert.match(source,/timeZone:"America\/Chicago"/);
+ assert.match(source,/Filter dated coverage by date/);
+ assert.match(source,/Filter dated coverage by shift/);
+ assert.match(source,/Clear filters/);
+ assert.match(source,/Recorded shifts/);
+ assert.match(source,/Counts above summarize recorded assignments only/);
+ assert.match(source,/No dated shifts match these filters/);
+ assert.match(css,/as-coverage-summary/);
+ assert.match(css,/as-coverage-filters/);
+ assert.doesNotMatch(source,/localStorage|sessionStorage/);
+});
 check("uncertified coverage never presented as pickup opportunity",()=>{
  const sql=from("sql/phase3_coverage_fail_closed.sql");
  assert.match(sql,/Coverage requests disabled until roster certification/);
