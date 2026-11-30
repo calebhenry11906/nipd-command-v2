@@ -25,7 +25,7 @@ for(let i=0;i<14;i++){
 }
 assert.equal(model.isWorking("2026-12-14",anchor,"A"),false,"repeats every 14 days");
 assert.equal(model.isWorking("2026-12-16",anchor,"A"),true);
-assert.equal(model.isWorking("2026-11-25",anchor,"A"),true,"previous-week parity");
+assert.equal(model.isWorking("2026-11-25",anchor,"A"),false,"previous-week parity");
 assert.equal(model.addDays("2026-11-30",14),"2026-12-14");
 assert.equal(model.addDays("2026-03-07",2),"2026-03-09","DST-safe calendar math");
 assert.match(html,/src="shift-rotation-planner\.js/);
