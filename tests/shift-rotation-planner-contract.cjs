@@ -36,6 +36,13 @@ assert.match(ui,/not certified assignments/i);
 assert.match(ui,/NOT VERIFIED/);
 assert.match(ui,/Leave, training, shift swaps, overtime, absences and relief have NOT been reconciled/);
 assert.match(ui,/Minimum planned shift staffing: 5/);
+assert.match(ui,/db\.rpc\("wf_leave_overview"/);
+assert.match(ui,/approved_calendar/);
+assert.match(ui,/Approved leave and training/);
+assert.match(ui,/Coverage status remains unknown/);
+assert.match(ui,/No matching authorized approved records returned/);
+assert.match(ui,/this does not establish which shift hours are affected/);
+
 assert.match(css,/as-rotation-table/);
 assert.doesNotMatch(ui,/localStorage|sessionStorage/);
 console.log("PASS two-week Alpha Bravo Charlie Delta rotation calculation and fail-closed preview contract");
