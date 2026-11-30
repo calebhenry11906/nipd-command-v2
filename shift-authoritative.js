@@ -5,9 +5,11 @@ import {createClient} from "https://esm.sh/@supabase/supabase-js@2.108.0";
 const db=createClient("https://qvnldjidqyuwglksdtlm.supabase.co","sb_publishable_LovOph-C6UpNNq1oNR4TQQ_1VYEiChB");
 const AGENCY="0364257b-f54f-40cb-a34a-0cb125afb16d";
 const root=document.getElementById("assignmentRoot");
-const tabs=[["directory","Personnel & Units"],["schedule","Dated Shift Coverage"],["requests","Coverage Requests"]];
+const tabs=[["rotation","Two-Week Rotation"],["directory","Personnel & Units"],["schedule","Dated Shift Coverage"],["requests","Coverage Requests"]];
 const restrictedKeys=new Set(["home_address","emergency_name","emergency_phone","emergency_relationship","emergency_address","personal_phone"]);
-let currentTab="directory",search="",unit="All",requestSeq=0,cache=null;
+let currentTab="rotation",search="",unit="All",requestSeq=0,cache=null;
+const rotation=window.NIPD_ROTATION_PLANNER;
+let rotationAnchor="2026-11-30",rotationStart="2026-11-30",rotationDay="2026-11-30";
 let coverageDate="",coverageShift="All";
 const chicagoDay=(value)=>{
  const d=new Date(value);
@@ -41,7 +43,8 @@ function render(){
  const box=document.getElementById("asContent");if(!box||!root?.classList.contains("active"))return;
  for(const b of root.querySelectorAll("[data-as-tab]")){b.classList.toggle("selected",b.dataset.asTab===currentTab);b.setAttribute("aria-current",String(b.dataset.asTab===currentTab))}
  if(!cache){empty(box,"Loading authorized staging records…");return}
- if(currentTab==="directory")renderDirectory(box);
+ if(currentTab==="rotation")renderRotation(box);
+ else if(currentTab==="directory")renderDirectory(box);
  else if(currentTab==="schedule")renderDated(box);
  else renderCoverage(box);
 }
@@ -111,6 +114,70 @@ function renderDirectory(box){
  }
  if(!groups.children.length)groups.append(element("p","No personnel match your search.","as-empty"));
  box.append(groups);
+}
+function renderRotation(box){
+ box.replaceChildren(element("h3","Alpha · Bravo · Charlie · Delta — Rotation Planner"));
+ box.append(alertMessage("PLANNING PREVIEW ONLY: Rotations are calculated from the selected reference Monday, not certified assignments. Leave, training, shift swaps, overtime, absences and relief have NOT been reconciled. No staffing alerts or shift assignments are created.","warning"));
+ if(!rotation){box.append(alertMessage("Rotation calculation module unavailable.","warning"));return}
+ const controls=element("div",undefined,"as-rotation-controls");
+ const startLabel=element("label");startLabel.append(element("span","Display week beginning (Monday)"));
+ const start=element("input");start.type="date";start.value=rotationStart;start.setAttribute("aria-label","Display Monday for two-week rotation");
+ start.onchange=()=>{
+  const m=rotation.monday(start.value);
+  if(m){rotationStart=m;rotationDay=m;renderRotation(box)}
+ };
+ startLabel.append(start);
+ const anchorLabel=element("label");anchorLabel.append(element("span","Reference Monday: first week OFF Mon/Tue for Alpha and Bravo"));
+ const ref=element("input");ref.type="date";ref.value=rotationAnchor;ref.setAttribute("aria-label","Rotation phase reference Monday");
+ ref.onchange=()=>{
+  const m=rotation.monday(ref.value);
+  if(m){rotationAnchor=m;renderRotation(box)}
+ };
+ anchorLabel.append(ref);
+ const back=button("Previous 2 weeks",()=>{rotationStart=rotation.addDays(rotationStart,-14);rotationDay=rotationStart;renderRotation(box)},"as-refresh");
+ const forward=button("Next 2 weeks",()=>{rotationStart=rotation.addDays(rotationStart,14);rotationDay=rotationStart;renderRotation(box)},"as-refresh");
+ controls.append(startLabel,anchorLabel,back,forward);box.append(controls);
+ box.append(element("p","Reference phase is editable and is NOT yet an approved department rotation anchor. Dates use Louisiana local calendar days. Night shifts end the following morning.","as-description"));
+ const tableWrap=element("div",undefined,"as-rotation-scroll");
+ const table=element("table",undefined,"as-rotation-table");
+ const header=element("thead");
+ const hr=element("tr");
+ for(const label of ["Date","Alpha · Days","Bravo · Nights","Charlie · Days","Delta · Nights"]){hr.append(element("th",label))}
+ header.append(hr);table.append(header);
+ const body=element("tbody");
+ for(const r of rotation.rows(rotationStart,rotationAnchor)){
+  const tr=element("tr");
+  if(r.date===rotationDay)tr.classList.add("as-rotation-selected");
+  const day=element("td");
+  const pick=button(r.day.slice(0,3)+" "+r.date,()=>{rotationDay=r.date;renderRotation(box)},"as-date-pick");
+  pick.setAttribute("aria-pressed",String(r.date===rotationDay));day.append(pick);tr.append(day);
+  for(const shift of r.shifts){
+   const td=element("td");
+   const state=element("span",shift.working?"Scheduled pattern":"Off pattern",shift.working?"as-pattern-on":"as-pattern-off");
+   td.append(state);tr.append(td);
+  }
+  body.append(tr);
+ }
+ table.append(body);tableWrap.append(table);box.append(tableWrap);
+ const detail=element("section",undefined,"as-rotation-detail");
+ detail.append(element("h4","Rotation detail · "+rotationDay));
+ const entries=rotation.shifts;
+ const groups=element("div",undefined,"as-rotation-groups");
+ for(const shift of entries){
+  const isOn=rotation.isWorking(rotationDay,rotationAnchor,shift.group);
+  const card=element("article",undefined,"as-rotation-card");
+  card.append(element("h5",shift.name+" · "+shift.period),element("strong",isOn?"Work pattern":"Off pattern"));
+  if(isOn){
+   // Directory-unit listing is not a roster assignment, and never proves deployable staffing.
+   const members=cache.people.filter(p=>(p.unit||"").trim().toLowerCase()===shift.name.toLowerCase());
+   const line=members.length?members.map(p=>p.name).join(", "):"No matching unit records in the protected directory.";
+   card.append(element("p","Directory unit members ("+members.length+"): "+line,"as-description"));
+   card.append(element("p","Minimum planned shift staffing: 5 (1 Lieutenant, 1 Sergeant, 3 Officers). Actual availability and shortages: NOT VERIFIED.","as-description"));
+  }else card.append(element("p","Off-pattern does not exclude approved overtime, on-call work or special assignments.","as-description"));
+  groups.append(card);
+ }
+ detail.append(groups,element("p","An employee's unit listing does not establish that they are assigned or available on this date. Approved leave and actual timekeeping must be reconciled before showing shortages.","as-description"));
+ box.append(detail);
 }
 function renderDated(box){
  box.replaceChildren(element("h3","Dated Shift Coverage"));
@@ -230,7 +297,7 @@ async function refresh(){
 const previous=window.navigate;
 if(typeof previous==="function")window.navigate=function(id){
  previous(id);
- if(id==="schedule"){document.getElementById("module")?.classList.remove("active");root?.classList.add("active");currentTab="directory";refresh()}
+ if(id==="schedule"){document.getElementById("module")?.classList.remove("active");root?.classList.add("active");currentTab="rotation";refresh()}
  else {++requestSeq;root?.classList.remove("active")}
 };
 db.auth.onAuthStateChange(()=>{if(root?.classList.contains("active"))refresh()});
