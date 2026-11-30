@@ -8,6 +8,15 @@ const root=document.getElementById("assignmentRoot");
 const tabs=[["directory","Personnel & Units"],["schedule","Dated Shift Coverage"],["requests","Coverage Requests"]];
 const restrictedKeys=new Set(["home_address","emergency_name","emergency_phone","emergency_relationship","emergency_address","personal_phone"]);
 let currentTab="directory",search="",unit="All",requestSeq=0,cache=null;
+let coverageDate="",coverageShift="All";
+const chicagoDay=(value)=>{
+ const d=new Date(value);
+ if(!Number.isFinite(d.getTime()))return "";
+ const parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d);
+ const get=type=>parts.find(p=>p.type===type)?.value||"";
+ return [get("year"),get("month"),get("day")].join("-");
+};
+const validDay=value=>/^\d{4}-\d{2}-\d{2}$/.test(value);
 const element=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=String(txt);if(cls)n.className=cls;return n};
 const date=value=>{const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",timeZone:"America/Chicago"}):"Unknown date"};
 const button=(label,callback,cls="")=>{const b=element("button",label,cls);b.type="button";b.onclick=callback;return b};
@@ -105,21 +114,47 @@ function renderDirectory(box){
 }
 function renderDated(box){
  box.replaceChildren(element("h3","Dated Shift Coverage"));
- box.append(element("p","These records are read from Supabase and are not official shift assignments. Authorized roster certification and leave/relief reconciliation must be completed before operational staffing is displayed.","as-description"));
+ box.append(element("p","Review recorded shifts by date and shift. Staffing counts remain provisional until authorized certification reconciles leave, relief, and supervisor assignments.","as-description"));
  const s=cache.staff;
  if(!s){box.append(alertMessage("Staffing readiness could not be retrieved. No staffing figures will be shown.","warning"));return}
- const badge=alertMessage(s.authoritative===true&&s.alerts_enabled===true?"Readiness data is available":"Not Certified — Alerts Disabled","warning");box.append(badge);
+ const certified=s.authoritative===true&&s.alerts_enabled===true;
+ box.append(alertMessage(certified?"Readiness data is available":"Not Certified — Alerts Disabled","warning"));
  if(s.reason)box.append(element("p",s.reason,"as-description"));
+ const shifts=Array.isArray(s.shifts)?s.shifts.filter(x=>x&&typeof x.shift_name==="string"&&x.start):[];
+ const filters=element("div",undefined,"as-filters as-coverage-filters");
+ const dateLabel=element("label");dateLabel.append(element("span","Coverage date"));
+ const dateInput=element("input");dateInput.type="date";dateInput.value=validDay(coverageDate)?coverageDate:"";dateInput.setAttribute("aria-label","Filter dated coverage by date");
+ dateInput.onchange=()=>{coverageDate=dateInput.value;renderDated(box)};
+ dateLabel.append(dateInput);
+ const shiftLabel=element("label");shiftLabel.append(element("span","Shift"));
+ const select=element("select");select.setAttribute("aria-label","Filter dated coverage by shift");
+ const names=["All",...new Set(shifts.map(x=>x.shift_name))].sort((a,b)=>a==="All"?-1:b==="All"?1:a.localeCompare(b));
+ for(const name of names){const opt=element("option",name==="All"?"All shifts":name);opt.value=name;select.append(opt)}
+ if(!names.includes(coverageShift))coverageShift="All";
+ select.value=coverageShift;select.onchange=()=>{coverageShift=select.value;renderDated(box)};
+ shiftLabel.append(select);
+ const clear=button("Clear filters",()=>{coverageDate="";coverageShift="All";renderDated(box)},"as-refresh");
+ filters.append(dateLabel,shiftLabel,clear);box.append(filters);
+ const shown=shifts.filter(x=>(!coverageDate||chicagoDay(x.start)===coverageDate)&&(coverageShift==="All"||x.shift_name===coverageShift))
+  .sort((a,b)=>new Date(a.start)-new Date(b.start)||a.shift_name.localeCompare(b.shift_name));
+ const summary=element("div",undefined,"as-coverage-summary");
+ const field=(name,value)=>{const item=element("div",undefined,"as-summary-item");item.append(element("strong",value),element("span",name));summary.append(item)};
+ field("Recorded shifts",shown.length);
+ field("Assigned records",shown.reduce((n,x)=>n+(Number(x.assigned_active)||0),0));
+ field("Required positions",shown.reduce((n,x)=>n+(Number(x.required)||0),0));
+ field("Invalid assignments",shown.reduce((n,x)=>n+(Number(x.invalid_assignments)||0),0));
+ box.append(summary);
+ box.append(element("p","Counts above summarize recorded assignments only—not verified available officers, available overtime slots, or certified shortages.","as-description"));
  const grid=element("div",undefined,"as-groups");
- for(const shift of s.shifts||[]){
- const panel=element("article",undefined,"as-card");
- const hd=element("div",undefined,"as-card-head");hd.append(element("h4",shift.shift_name+" · "+date(shift.start)),element("span","Not Certified","as-chip"));panel.append(hd);
- const dl=element("dl",undefined,"as-metrics");
- for(const [label,value] of [["Active records",shift.assigned_active],["Required",shift.required],["Lieutenants",shift.lieutenant_count],["Sergeants",shift.sergeant_count],["Invalid",shift.invalid_assignments]]){
- const item=element("div");item.append(element("dt",label),element("dd",value??0));dl.append(item)}
- panel.append(dl,element("p","Sample shift "+date(shift.start)+" – "+date(shift.end)+"; no shortage notifications.","as-description"));grid.append(panel);
+ for(const shift of shown){
+  const panel=element("article",undefined,"as-card");
+  const hd=element("div",undefined,"as-card-head");hd.append(element("h4",shift.shift_name+" · "+date(shift.start)),element("span","Not Certified","as-chip"));panel.append(hd);
+  const dl=element("dl",undefined,"as-metrics");
+  for(const [label,value] of [["Active records",shift.assigned_active],["Required",shift.required],["Lieutenants",shift.lieutenant_count],["Sergeants",shift.sergeant_count],["Invalid",shift.invalid_assignments]]){
+   const item=element("div");item.append(element("dt",label),element("dd",value??0));dl.append(item)}
+  panel.append(dl,element("p","Recorded shift "+date(shift.start)+" – "+date(shift.end)+"; no shortage notifications.","as-description"));grid.append(panel);
  }
- if(!grid.children.length)grid.append(element("p","No dated shift records are configured.","as-empty"));
+ if(!grid.children.length)grid.append(element("p",shifts.length?"No dated shifts match these filters. Try another date or clear the filters.":"No dated shift records are configured.","as-empty"));
  box.append(grid);
 }
 function renderCoverage(box){
