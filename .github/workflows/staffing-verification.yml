@@ -24,3 +24,5 @@ jobs:
           node-version: '22'
       - run: node --test tests/staffing-board-core.test.mjs tests/staffing-calculation-engine.test.mjs tests/coverage-request-core.test.mjs
       - run: node --input-type=module --check < phase2c-roster.js
+
+      - run: node --check coverage-request-interface.mjs
