@@ -26,13 +26,12 @@ check("all full dashboard local script and stylesheet assets exist",()=>{
  for(const url of all){if(/^(?:https?:|\/\/|data:)/.test(url))continue;
  assert.ok(fs.existsSync(path.join(root,url.split("?")[0].split("#")[0])),"missing "+url)}
 });
-check("full dashboard has all 11 navigation categories",()=>{
- for(const name of ["dashboard","schedule","leave","policies","equipment","oncall","security","requests","directory","ftep","settings"])
+check("full dashboard has the 10 supported navigation categories",()=>{
+ for(const name of ["dashboard","schedule","leave","policies","equipment","oncall","security","requests","directory","settings"])
  assert.match(html,new RegExp('id:"'+name+'"'),"missing "+name);
 });
-check("FTEP navigation requires server-provided authorization",()=>{
- assert.match(html,/NIPD_FTEP_ALLOWED!==true/);
- assert.match(read("ftep-access.js"),/wf_ftep_my_access/);
+check("retired Field Training module is absent from application",()=>{
+ assert.doesNotMatch(html,/id:"ftep"|NIPD_FTEP|ftep-access|ftep-dor/);
 });
 check("Administration navigation requires authorized website-admin access",()=>{
  assert.match(html,/NIPD_ADMIN_ALLOWED!==true/);
