@@ -14,6 +14,8 @@ on:
       - 'passkey-pilot.js'
       - 'tests/passkey-pilot-contract.cjs'
       - 'shift-authoritative.js'
+      - 'shift-rotation-planner.js'
+      - 'tests/shift-rotation-planner-contract.cjs'
       - 'admin-account-management.js'
       - 'admin-account-management.css'
       - 'admin-details-renderer.js'
@@ -50,6 +52,8 @@ on:
       - 'passkey-pilot.js'
       - 'tests/passkey-pilot-contract.cjs'
       - 'shift-authoritative.js'
+      - 'shift-rotation-planner.js'
+      - 'tests/shift-rotation-planner-contract.cjs'
       - 'admin-account-management.js'
       - 'admin-account-management.css'
       - 'admin-details-renderer.js'
@@ -110,6 +114,8 @@ jobs:
       - name: Check security test syntax
         run: |
           node --check shift-authoritative.js
+          node --check shift-rotation-planner.js
+          node --check tests/shift-rotation-planner-contract.cjs
           node --check admin-account-management.js
           node --check passkey-pilot.js
           node --check tests/passkey-pilot-contract.cjs
@@ -126,6 +132,7 @@ jobs:
           node tests/staging-site-package.cjs
           node tests/removed-field-training-contract.cjs
           node tests/shift-authoritative-contract.cjs
+          node tests/shift-rotation-planner-contract.cjs
           node tests/admin-account-management-contract.cjs
           node tests/account-lifecycle-executor-contract.cjs
           node tests/passkey-pilot-contract.cjs
