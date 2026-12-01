@@ -1,0 +1,12 @@
+create function public.wf_coverage_read_v2(p_agency uuid) returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare m public.wf_members;
+begin
+ perform wf_secure.wf_require_aal2();
+ select a.* into m from public.wf_members a join public.staff_access s on s.user_id=a.user_id and s.enabled join public.wf_agencies g on g.id=a.agency_id and g.active where a.agency_id=p_agency and a.user_id=auth.uid() and a.enabled;
+ if not found then raise exception 'Access denied' using errcode='42501';end if;
+ return jsonb_build_object('activation_locked',true,'available','[]'::jsonb,
+ 'mine',coalesce((select jsonb_agg(jsonb_build_object('id',v.id,'status',v.status,'shift',s.shift_name,'start',o.begins_at,'end',o.ends_at,'role',o.required_role) order by o.begins_at) from wf_secure.coverage_volunteers v join wf_secure.coverage_opportunities o on o.id=v.opportunity_id join public.wf_shifts s on s.id=o.shift_id and s.agency_id=o.agency_id where o.agency_id=p_agency and v.employee_id=auth.uid()),'[]'::jsonb),
+ 'review',coalesce((select jsonb_agg(jsonb_build_object('id',v.id,'status',v.status,'employee',sa.display_label,'shift',s.shift_name,'start',o.begins_at,'end',o.ends_at,'role',o.required_role) order by o.begins_at) from wf_secure.coverage_volunteers v join wf_secure.coverage_opportunities o on o.id=v.opportunity_id join public.wf_shifts s on s.id=o.shift_id and s.agency_id=o.agency_id join public.wf_members t on t.agency_id=o.agency_id and t.user_id=v.employee_id and t.enabled join public.staff_access sa on sa.user_id=t.user_id and sa.enabled where o.agency_id=p_agency and v.employee_id<>auth.uid() and exists(select 1 from public.wf_role_permissions rp where rp.role_name=m.rank and rp.permission_key='coverage.approve') and ((v.status='releasing' and v.releasing_supervisor=auth.uid() and t.supervisor_id=auth.uid()) or (v.status='receiving' and v.receiving_supervisor=auth.uid() and exists(select 1 from public.wf_shift_supervisors ss where ss.agency_id=p_agency and ss.shift_id=o.shift_id and ss.supervisor_id=auth.uid() and ss.enabled)))),'[]'::jsonb));
+end $$;
+revoke all on function public.wf_coverage_read_v2(uuid) from public,anon,authenticated,service_role;
+grant execute on function public.wf_coverage_read_v2(uuid) to authenticated;
