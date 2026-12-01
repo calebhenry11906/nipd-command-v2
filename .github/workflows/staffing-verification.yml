@@ -6,6 +6,8 @@ on:
     paths:
       - 'staffing-*.mjs'
       - 'overtime-*.mjs'
+      - 'time-entry-*.mjs'
+      - 'tests/time-entry-*.mjs'
       - 'tests/overtime-*.mjs'
       - 'coverage-*.mjs'
       - 'tests/coverage-*.mjs'
@@ -24,9 +26,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/staffing-board-core.test.mjs tests/staffing-calculation-engine.test.mjs tests/coverage-request-core.test.mjs tests/staffing-staging-adapter.test.mjs tests/overtime-report-core.test.mjs
+      - run: node --test tests/staffing-board-core.test.mjs tests/staffing-calculation-engine.test.mjs tests/coverage-request-core.test.mjs tests/staffing-staging-adapter.test.mjs tests/overtime-report-core.test.mjs tests/time-entry-core.test.mjs
       - run: node --input-type=module --check < phase2c-roster.js
 
       - run: node --check coverage-request-interface.mjs
 
       - run: node --check overtime-report-interface.mjs
+
+      - run: node --check time-entry-interface.mjs
