@@ -1,3 +1,5 @@
+import {draftOptions,draftPayload} from "./patrol-draft-core.mjs";
+import {renderPatrolDraft} from "./patrol-draft-interface.mjs";
 import {timeEntryPayload} from "./time-entry-core.mjs";
 import {renderTimeEntry} from "./time-entry-interface.mjs";
 import {workBounds,workPayload} from "./overtime-report-core.mjs";
@@ -37,6 +39,7 @@ style.textContent += `
 `;
 style.textContent += `.time-entry-panel{margin-top:1rem;padding:1rem;border:1px solid #64748b;border-radius:10px}.time-entry-panel fieldset{display:grid;gap:.6rem;border:0}.time-entry-panel label{display:grid;gap:.3rem}.time-entry-panel input,.time-entry-panel select,.time-entry-panel textarea{min-height:44px;max-width:100%}@media print{.time-entry-panel{display:none!important}}`;
 document.head.append(style);
+let scheduleOptions=null,scheduleDraft=null,scheduleNotice="",scheduleId="";
 let timeEntries=null,timeNotice="";
 let overtime=null,otDay=localDay(),otEmployee="",otNotice="";
 let active=false,coverage=null,coverageTab="Request Coverage",poll=null;
@@ -46,6 +49,7 @@ function button(label,action){const b=el("button",label);b.type="button";b.oncli
 function drawOvertime(){
  renderOvertime(panel,{data:overtime,day:otDay,selected:otEmployee,onSelect:id=>{otEmployee=id;draw()},onDay:d=>{otDay=d;refresh()},onAck:acknowledge,onPrint:()=>{if(!active||!overtime)return;document.body.classList.add("ot-print");try{window.print()}finally{document.body.classList.remove("ot-print")}}});if(otNotice)panel.append(el("p",otNotice,"sb-note"));renderTimeEntry(panel,{data:timeEntries,employees:overtime?.employees??[],notice:timeNotice,onSubmit:submitTime,onDecide:decideTime});
 }
+function drawSchedule(){renderPatrolDraft(panel,{options:scheduleOptions,draft:scheduleDraft,notice:scheduleNotice,onCreate:createSchedule,onRead:readSchedule,onCall:setOnCall})}
 function draw(){
  panel.replaceChildren(el("h3","Shift Staffing Board"),el("p","New Iberia Police Department · Workforce Staging"),el("p",notice,"sb-note"));
  const tools=el("div",undefined,"sb-tools");
@@ -59,7 +63,7 @@ function draw(){
  tools.append(picker,mode,button("Previous",()=>{selected=move(selected,view,-1);refresh()}),date,button("Next",()=>{selected=move(selected,view,1);refresh()}),button("Today",()=>{selected=localDay();refresh()}),button("Refresh",refresh));
  const print=button("Print / Save PDF",()=>{if(!authorized)return;document.body.classList.add("sb-print");try{window.print()}finally{document.body.classList.remove("sb-print")}});print.disabled=!authorized;tools.append(print);
  panel.append(tools,el("h4",shift+" Shift · "+view+" · "+selected));
- if(!authorized){panel.append(el("p","Staffing data unavailable or outside your permissions.","sb-state"));renderCoverage(panel,{shift,date:selected,data:coverage,selected:coverageTab,onSelect:t=>{coverageTab=t}});drawOvertime();return}
+ if(!authorized){panel.append(el("p","Staffing data unavailable or outside your permissions.","sb-state"));renderCoverage(panel,{shift,date:selected,data:coverage,selected:coverageTab,onSelect:t=>{coverageTab=t}});drawOvertime();drawSchedule();return}
  panel.append(el("p","NOT CERTIFIED — diagnostic staffing estimates only. Do not use for staffing decisions. Missing records are not off-duty dates or zero staffing.","sb-state"));
  const grid=el("div",undefined,"sb-grid");if(view==="Daily")grid.style.gridTemplateColumns="1fr";
  if(view==="Monthly"){const start=new Date(range(selected,view)[0]+"T12:00:00Z");for(let i=0;i<(start.getUTCDay()+6)%7;i++){const blank=el("div");blank.setAttribute("aria-hidden","true");grid.append(blank)}}
@@ -69,26 +73,30 @@ function draw(){
   for(const r of matches){const d=r.diagnostics;card.append(el("p","Minimum available: "+(d?.minimum_available??"—")+" / "+r.required),el("p","Diagnostic coverage hours: "+(d?.coverage_hours??"—")),el("p","Qualified coverage hours: "+(d?.qualified_coverage_hours??"—")));for(const line of intervalLines(r))card.append(el("p",line,"sb-note"))}
   grid.append(card);
  }
- panel.append(grid,el("p","Generated "+new Date().toLocaleString("en-US",{timeZone:"America/Chicago"})+" CT · Read-only staging report","sb-note"));renderCoverage(panel,{shift,date:selected,data:coverage,selected:coverageTab,onSelect:t=>{coverageTab=t}});drawOvertime();
+ panel.append(grid,el("p","Generated "+new Date().toLocaleString("en-US",{timeZone:"America/Chicago"})+" CT · Read-only staging report","sb-note"));renderCoverage(panel,{shift,date:selected,data:coverage,selected:coverageTab,onSelect:t=>{coverageTab=t}});drawOvertime();drawSchedule();
 }
 async function refresh(){
  if(!active)return;
- const token=++request;authorized=false;records=null;coverage=null;overtime=null;timeEntries=null;notice="Checking protected staging access…";draw();
+ const token=++request;authorized=false;records=null;coverage=null;overtime=null;timeEntries=null;scheduleOptions=null;scheduleDraft=null;notice="Checking protected staging access…";draw();
  try{
  const {data:{user},error}=await db.auth.getUser();if(token!==request||!active)return;if(error||!user)throw Error("auth");
  const assurance=await db.auth.mfa.getAuthenticatorAssuranceLevel();if(token!==request||!active)return;if(assurance.error||assurance.data?.currentLevel!=="aal2")throw Error("mfa");
- const results=await Promise.allSettled([db.rpc("wf_staffing_calculate",{p_agency:agency,...reportBounds(selected,view)}),db.rpc("wf_coverage_read_v2",{p_agency:agency}),db.rpc("wf_work_hours_report",{p_agency:agency,...workBounds(otDay)}),db.rpc("wf_time_entry_board",{p_agency:agency,...workBounds(otDay)})]);if(token!==request||!active)return;
+ const results=await Promise.allSettled([db.rpc("wf_staffing_calculate",{p_agency:agency,...reportBounds(selected,view)}),db.rpc("wf_coverage_read_v2",{p_agency:agency}),db.rpc("wf_work_hours_report",{p_agency:agency,...workBounds(otDay)}),db.rpc("wf_time_entry_board",{p_agency:agency,...workBounds(otDay)}),db.rpc("wf_schedule_draft_options",{p_agency:agency}),scheduleId?db.rpc("wf_schedule_read_draft",{p_agency:agency,p_draft:scheduleId}):Promise.resolve({data:null})]);if(token!==request||!active)return;
  const safe=i=>results[i].status==="fulfilled"&&!results[i].value.error?results[i].value.data:null;
- records=staffingPayload(safe(0));coverage=coveragePayload(safe(1));authorized=!!records;overtime=workPayload(safe(2));timeEntries=timeEntryPayload(safe(3));
+ records=staffingPayload(safe(0));coverage=coveragePayload(safe(1));authorized=!!records;overtime=workPayload(safe(2));timeEntries=timeEntryPayload(safe(3));scheduleOptions=draftOptions(safe(4));scheduleDraft=scheduleOptions?draftPayload(safe(5)):null;
  notice=authorized?"Protected diagnostic staffing loaded. Not certified.":coverage?"Coverage records loaded; staffing access unavailable.":"Protected records unavailable. Check staging sign-in and permissions.";
- }catch{if(token!==request||!active)return;records=null;coverage=null;overtime=null;timeEntries=null;authorized=false;notice="Protected records unavailable. Check staging sign-in and permissions."}
+ }catch{if(token!==request||!active)return;records=null;coverage=null;overtime=null;timeEntries=null;scheduleOptions=null;scheduleDraft=null;authorized=false;notice="Protected records unavailable. Check staging sign-in and permissions."}
  draw();
 }
 async function acknowledge(employee,reason){if(!active||!overtime)return;const token=request;const bounds=workBounds(otDay);try{const r=await db.rpc("wf_work_hours_acknowledge",{p_agency:agency,p_employee:employee,...bounds,p_reason:reason});if(token!==request||!active)return;otNotice=r.error?"Acknowledgment not accepted. Verify supervisory authority and current warning.":"Acknowledgment recorded.";await refresh()}catch{if(token===request&&active){otNotice="Acknowledgment unavailable.";draw()}}}
 async function timeMutation(name,args){if(!active||!timeEntries)return;const token=request;try{const r=await db.rpc(name,args);if(token!==request||!active)return;timeNotice=r.error?"Time entry action not accepted. Verify dates and current authority.":"Time entry action recorded.";await refresh()}catch{if(token===request&&active){timeNotice="Time entry action unavailable.";draw()}}}
 function submitTime(v){return timeMutation("wf_time_entry_submit",{p_agency:agency,p_employee:v.employee,p_category:v.category,p_start:v.start,p_end:v.end,p_reason:v.reason,p_correction:v.correction})}
 function decideTime(id,yes,reason){return timeMutation("wf_time_entry_decide",{p_request:id,p_approve:yes,p_reason:reason})}
-function clear(){++request;authorized=false;records=null;coverage=null;overtime=null;timeEntries=null;timeNotice="";otEmployee="";otNotice="";panel.replaceChildren()}
+async function scheduleAction(name,args,created=false){if(!active||!scheduleOptions)return;const token=request;try{const r=await db.rpc(name,{p_agency:agency,...args});if(token!==request||!active)return;if(r.error)scheduleNotice="Draft action denied or invalid. Check authority and schedule settings.";else{scheduleNotice="Draft action recorded.";if(created)scheduleId=r.data;}await refresh()}catch{if(token===request&&active){scheduleNotice="Draft action unavailable.";draw()}}}
+function createSchedule(v){return scheduleAction("wf_schedule_create_draft",{p_anchor:v.anchor,p_from:v.from,p_to:v.to,p_alpha_week1:v.alpha,p_bravo_week1:v.bravo,p_swap:v.swap},true)}
+function readSchedule(id){scheduleId=id;return refresh()}
+function setOnCall(id,day,employee){return scheduleAction("wf_schedule_set_on_call",{p_draft:id,p_day:day,p_employee:employee})}
+function clear(){++request;authorized=false;records=null;coverage=null;overtime=null;timeEntries=null;scheduleOptions=null;scheduleDraft=null;scheduleId="";scheduleNotice="";timeNotice="";otEmployee="";otNotice="";panel.replaceChildren()}
 const prev=window.navigate;
 if(typeof prev==="function")window.navigate=function(id){prev(id);active=id==="schedule";clearInterval(poll);poll=null;if(active){if(root&&!root.contains(panel))root.append(panel);refresh();poll=setInterval(()=>{if(!document.hidden)refresh()},60000)}else clear()};
 db.auth.onAuthStateChange(()=>{clear();if(active){notice="Session changed. Rechecking access.";draw();setTimeout(()=>{if(active)refresh()},0)}});
