@@ -1,3 +1,5 @@
+import {workBounds,workPayload} from "./overtime-report-core.mjs";
+import {renderOvertime} from "./overtime-report-interface.mjs";
 import {reportBounds,staffingPayload,coveragePayload,intervalLines} from "./staffing-staging-adapter.mjs";
 import {renderCoverage} from "./coverage-request-interface.mjs";
 import {SHIFTS,localDay,range,move,rosterFor,staffingStatus} from "./staffing-board-core.mjs";
@@ -26,11 +28,20 @@ style.textContent=`
 @media(max-width:740px){.sb-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{@page{size:letter landscape;margin:10mm}body.sb-print *{visibility:hidden!important}body.sb-print #phase2cRoster,body.sb-print #phase2cRoster *{visibility:visible!important}body.sb-print #phase2cRoster{position:absolute;left:0;top:0;width:100%;background:white;color:black;box-sizing:border-box}body.sb-print .sb-tools{display:none!important}body.sb-print .sb-grid{grid-template-columns:repeat(7,minmax(0,1fr))}body.sb-print .sb-day{break-inside:avoid}body.sb-print .sb-state{color:black}}
 `;
+style.textContent += `
+.ot-report{margin-top:1rem;padding:1rem;border:1px solid #64748b;border-radius:10px}
+.ot-report table{width:100%;border-collapse:collapse}.ot-report th,.ot-report td{text-align:left;padding:.5rem;border-bottom:1px solid #64748b}
+@media print{body.sb-print .ot-report{display:none!important}body.ot-print *{visibility:hidden!important}body.ot-print #overtimeReport,body.ot-print #overtimeReport *{visibility:visible!important}body.ot-print #overtimeReport{position:absolute;left:0;top:0;width:100%;background:white;color:black;box-sizing:border-box}body.ot-print #overtimeReport .sb-tools{display:none!important}}
+`;
 document.head.append(style);
+let overtime=null,otDay=localDay(),otEmployee="",otNotice="";
 let active=false,coverage=null,coverageTab="Request Coverage",poll=null;
 let selected=localDay(),view="Monthly",shift="Alpha",records=null,authorized=false,request=0,notice="Sign in through Workforce Staging to access staffing records.";
 function el(tag,value,cls){const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;return n}
 function button(label,action){const b=el("button",label);b.type="button";b.onclick=action;return b}
+function drawOvertime(){
+ renderOvertime(panel,{data:overtime,day:otDay,selected:otEmployee,onSelect:id=>{otEmployee=id;draw()},onDay:d=>{otDay=d;refresh()},onAck:acknowledge,onPrint:()=>{if(!active||!overtime)return;document.body.classList.add("ot-print");try{window.print()}finally{document.body.classList.remove("ot-print")}}});if(otNotice)panel.append(el("p",otNotice,"sb-note"));
+}
 function draw(){
  panel.replaceChildren(el("h3","Shift Staffing Board"),el("p","New Iberia Police Department · Workforce Staging"),el("p",notice,"sb-note"));
  const tools=el("div",undefined,"sb-tools");
@@ -44,7 +55,7 @@ function draw(){
  tools.append(picker,mode,button("Previous",()=>{selected=move(selected,view,-1);refresh()}),date,button("Next",()=>{selected=move(selected,view,1);refresh()}),button("Today",()=>{selected=localDay();refresh()}),button("Refresh",refresh));
  const print=button("Print / Save PDF",()=>{if(!authorized)return;document.body.classList.add("sb-print");try{window.print()}finally{document.body.classList.remove("sb-print")}});print.disabled=!authorized;tools.append(print);
  panel.append(tools,el("h4",shift+" Shift · "+view+" · "+selected));
- if(!authorized){panel.append(el("p","Staffing data unavailable or outside your permissions.","sb-state"));renderCoverage(panel,{shift,date:selected,data:coverage,selected:coverageTab,onSelect:t=>{coverageTab=t}});return}
+ if(!authorized){panel.append(el("p","Staffing data unavailable or outside your permissions.","sb-state"));renderCoverage(panel,{shift,date:selected,data:coverage,selected:coverageTab,onSelect:t=>{coverageTab=t}});drawOvertime();return}
  panel.append(el("p","NOT CERTIFIED — diagnostic staffing estimates only. Do not use for staffing decisions. Missing records are not off-duty dates or zero staffing.","sb-state"));
  const grid=el("div",undefined,"sb-grid");if(view==="Daily")grid.style.gridTemplateColumns="1fr";
  if(view==="Monthly"){const start=new Date(range(selected,view)[0]+"T12:00:00Z");for(let i=0;i<(start.getUTCDay()+6)%7;i++){const blank=el("div");blank.setAttribute("aria-hidden","true");grid.append(blank)}}
@@ -54,22 +65,23 @@ function draw(){
   for(const r of matches){const d=r.diagnostics;card.append(el("p","Minimum available: "+(d?.minimum_available??"—")+" / "+r.required),el("p","Diagnostic coverage hours: "+(d?.coverage_hours??"—")),el("p","Qualified coverage hours: "+(d?.qualified_coverage_hours??"—")));for(const line of intervalLines(r))card.append(el("p",line,"sb-note"))}
   grid.append(card);
  }
- panel.append(grid,el("p","Generated "+new Date().toLocaleString("en-US",{timeZone:"America/Chicago"})+" CT · Read-only staging report","sb-note"));renderCoverage(panel,{shift,date:selected,data:coverage,selected:coverageTab,onSelect:t=>{coverageTab=t}});
+ panel.append(grid,el("p","Generated "+new Date().toLocaleString("en-US",{timeZone:"America/Chicago"})+" CT · Read-only staging report","sb-note"));renderCoverage(panel,{shift,date:selected,data:coverage,selected:coverageTab,onSelect:t=>{coverageTab=t}});drawOvertime();
 }
 async function refresh(){
  if(!active)return;
- const token=++request;authorized=false;records=null;coverage=null;notice="Checking protected staging access…";draw();
+ const token=++request;authorized=false;records=null;coverage=null;overtime=null;notice="Checking protected staging access…";draw();
  try{
  const {data:{user},error}=await db.auth.getUser();if(token!==request||!active)return;if(error||!user)throw Error("auth");
  const assurance=await db.auth.mfa.getAuthenticatorAssuranceLevel();if(token!==request||!active)return;if(assurance.error||assurance.data?.currentLevel!=="aal2")throw Error("mfa");
- const results=await Promise.allSettled([db.rpc("wf_staffing_calculate",{p_agency:agency,...reportBounds(selected,view)}),db.rpc("wf_coverage_read_v2",{p_agency:agency})]);if(token!==request||!active)return;
+ const results=await Promise.allSettled([db.rpc("wf_staffing_calculate",{p_agency:agency,...reportBounds(selected,view)}),db.rpc("wf_coverage_read_v2",{p_agency:agency}),db.rpc("wf_work_hours_report",{p_agency:agency,...workBounds(otDay)})]);if(token!==request||!active)return;
  const safe=i=>results[i].status==="fulfilled"&&!results[i].value.error?results[i].value.data:null;
- records=staffingPayload(safe(0));coverage=coveragePayload(safe(1));authorized=!!records;
+ records=staffingPayload(safe(0));coverage=coveragePayload(safe(1));authorized=!!records;overtime=workPayload(safe(2));
  notice=authorized?"Protected diagnostic staffing loaded. Not certified.":coverage?"Coverage records loaded; staffing access unavailable.":"Protected records unavailable. Check staging sign-in and permissions.";
- }catch{if(token!==request||!active)return;records=null;coverage=null;authorized=false;notice="Protected records unavailable. Check staging sign-in and permissions."}
+ }catch{if(token!==request||!active)return;records=null;coverage=null;overtime=null;authorized=false;notice="Protected records unavailable. Check staging sign-in and permissions."}
  draw();
 }
-function clear(){++request;authorized=false;records=null;coverage=null;panel.replaceChildren()}
+async function acknowledge(employee,reason){if(!active||!overtime)return;const token=request;const bounds=workBounds(otDay);try{const r=await db.rpc("wf_work_hours_acknowledge",{p_agency:agency,p_employee:employee,...bounds,p_reason:reason});if(token!==request||!active)return;otNotice=r.error?"Acknowledgment not accepted. Verify supervisory authority and current warning.":"Acknowledgment recorded.";await refresh()}catch{if(token===request&&active){otNotice="Acknowledgment unavailable.";draw()}}}
+function clear(){++request;authorized=false;records=null;coverage=null;overtime=null;otEmployee="";otNotice="";panel.replaceChildren()}
 const prev=window.navigate;
 if(typeof prev==="function")window.navigate=function(id){prev(id);active=id==="schedule";clearInterval(poll);poll=null;if(active){if(root&&!root.contains(panel))root.append(panel);refresh();poll=setInterval(()=>{if(!document.hidden)refresh()},60000)}else clear()};
 db.auth.onAuthStateChange(()=>{clear();if(active){notice="Session changed. Rechecking access.";draw();setTimeout(()=>{if(active)refresh()},0)}});
