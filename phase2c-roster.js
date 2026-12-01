@@ -1,3 +1,5 @@
+import {masterOptions,masterPayload,masterHistory} from "./master-schedule-core.mjs";
+import {renderMaster} from "./master-schedule-interface.mjs";
 import {draftOptions,draftPayload} from "./patrol-draft-core.mjs";
 import {renderPatrolDraft} from "./patrol-draft-interface.mjs";
 import {timeEntryPayload} from "./time-entry-core.mjs";
@@ -38,7 +40,9 @@ style.textContent += `
 @media print{body.sb-print .ot-report{display:none!important}body.ot-print *{visibility:hidden!important}body.ot-print #overtimeReport,body.ot-print #overtimeReport *{visibility:visible!important}body.ot-print #overtimeReport{position:absolute;left:0;top:0;width:100%;background:white;color:black;box-sizing:border-box}body.ot-print #overtimeReport .sb-tools{display:none!important}}
 `;
 style.textContent += `.time-entry-panel{margin-top:1rem;padding:1rem;border:1px solid #64748b;border-radius:10px}.time-entry-panel fieldset{display:grid;gap:.6rem;border:0}.time-entry-panel label{display:grid;gap:.3rem}.time-entry-panel input,.time-entry-panel select,.time-entry-panel textarea{min-height:44px;max-width:100%}@media print{.time-entry-panel{display:none!important}}`;
+style.textContent += `.master-table-wrap{overflow-x:auto}.master-schedule table{width:100%;border-collapse:collapse}.master-schedule td,.master-schedule th{padding:.4rem;text-align:left;border-bottom:1px solid #64748b}.master-schedule pre{white-space:pre-wrap;overflow-wrap:anywhere}@media print{body.master-print *{visibility:hidden!important}body.master-print #masterSchedule,body.master-print #masterSchedule *{visibility:visible!important}body.master-print #masterSchedule{display:block!important;position:absolute;left:0;top:0;width:100%;background:white;color:black}body.master-print #masterSchedule form,body.master-print #masterSchedule select,body.master-print .master-control{display:none!important}body.master-print .master-table-wrap{overflow:visible}body.master-print tr{break-inside:avoid}}`;
 document.head.append(style);
+let masterOpts=null,masterData=null,masterEvents=null,masterId="",masterNotice="",masterBusy=false;
 let scheduleOptions=null,scheduleDraft=null,scheduleNotice="",scheduleId="";
 let timeEntries=null,timeNotice="";
 let overtime=null,otDay=localDay(),otEmployee="",otNotice="";
@@ -49,7 +53,7 @@ function button(label,action){const b=el("button",label);b.type="button";b.oncli
 function drawOvertime(){
  renderOvertime(panel,{data:overtime,day:otDay,selected:otEmployee,onSelect:id=>{otEmployee=id;draw()},onDay:d=>{otDay=d;refresh()},onAck:acknowledge,onPrint:()=>{if(!active||!overtime)return;document.body.classList.add("ot-print");try{window.print()}finally{document.body.classList.remove("ot-print")}}});if(otNotice)panel.append(el("p",otNotice,"sb-note"));renderTimeEntry(panel,{data:timeEntries,employees:overtime?.employees??[],notice:timeNotice,onSubmit:submitTime,onDecide:decideTime});
 }
-function drawSchedule(){renderPatrolDraft(panel,{options:scheduleOptions,draft:scheduleDraft,notice:scheduleNotice,onCreate:createSchedule,onRead:readSchedule,onCall:setOnCall})}
+function drawSchedule(){renderPatrolDraft(panel,{options:scheduleOptions,draft:scheduleDraft,notice:scheduleNotice,onCreate:createSchedule,onRead:readSchedule,onCall:setOnCall});renderMaster(panel,{options:masterOpts,data:masterData,history:masterEvents,notice:masterNotice,onCreate:createMaster,onRead:readMaster,onMember:editMaster,onTransition:transitionMaster,onPrint:()=>{if(!active||!masterData)return;document.body.classList.add("master-print");try{window.print()}finally{document.body.classList.remove("master-print")}}})}
 function draw(){
  panel.replaceChildren(el("h3","Shift Staffing Board"),el("p","New Iberia Police Department · Workforce Staging"),el("p",notice,"sb-note"));
  const tools=el("div",undefined,"sb-tools");
@@ -77,15 +81,15 @@ function draw(){
 }
 async function refresh(){
  if(!active)return;
- const token=++request;authorized=false;records=null;coverage=null;overtime=null;timeEntries=null;scheduleOptions=null;scheduleDraft=null;notice="Checking protected staging access…";draw();
+ const token=++request;authorized=false;records=null;coverage=null;overtime=null;timeEntries=null;scheduleOptions=null;scheduleDraft=null;masterOpts=null;masterData=null;masterEvents=null;notice="Checking protected staging access…";draw();
  try{
  const {data:{user},error}=await db.auth.getUser();if(token!==request||!active)return;if(error||!user)throw Error("auth");
  const assurance=await db.auth.mfa.getAuthenticatorAssuranceLevel();if(token!==request||!active)return;if(assurance.error||assurance.data?.currentLevel!=="aal2")throw Error("mfa");
- const results=await Promise.allSettled([db.rpc("wf_staffing_calculate",{p_agency:agency,...reportBounds(selected,view)}),db.rpc("wf_coverage_read_v2",{p_agency:agency}),db.rpc("wf_work_hours_report",{p_agency:agency,...workBounds(otDay)}),db.rpc("wf_time_entry_board",{p_agency:agency,...workBounds(otDay)}),db.rpc("wf_schedule_draft_options",{p_agency:agency}),scheduleId?db.rpc("wf_schedule_read_draft",{p_agency:agency,p_draft:scheduleId}):Promise.resolve({data:null})]);if(token!==request||!active)return;
+ const results=await Promise.allSettled([db.rpc("wf_staffing_calculate",{p_agency:agency,...reportBounds(selected,view)}),db.rpc("wf_coverage_read_v2",{p_agency:agency}),db.rpc("wf_work_hours_report",{p_agency:agency,...workBounds(otDay)}),db.rpc("wf_time_entry_board",{p_agency:agency,...workBounds(otDay)}),db.rpc("wf_schedule_draft_options",{p_agency:agency}),scheduleId?db.rpc("wf_schedule_read_draft",{p_agency:agency,p_draft:scheduleId}):Promise.resolve({data:null}),db.rpc("wf_master_schedule_options",{p_agency:agency}),masterId?db.rpc("wf_master_schedule_read",{p_agency:agency,p_version:masterId}):Promise.resolve({data:null}),masterId?db.rpc("wf_master_schedule_history",{p_agency:agency,p_version:masterId}):Promise.resolve({data:null})]);if(token!==request||!active)return;
  const safe=i=>results[i].status==="fulfilled"&&!results[i].value.error?results[i].value.data:null;
- records=staffingPayload(safe(0));coverage=coveragePayload(safe(1));authorized=!!records;overtime=workPayload(safe(2));timeEntries=timeEntryPayload(safe(3));scheduleOptions=draftOptions(safe(4));scheduleDraft=scheduleOptions?draftPayload(safe(5)):null;
+ records=staffingPayload(safe(0));coverage=coveragePayload(safe(1));authorized=!!records;overtime=workPayload(safe(2));timeEntries=timeEntryPayload(safe(3));scheduleOptions=draftOptions(safe(4));scheduleDraft=scheduleOptions?draftPayload(safe(5)):null;masterOpts=masterOptions(safe(6));masterData=masterOpts?masterPayload(safe(7)):null;masterEvents=masterData?masterHistory(safe(8),masterId):null;
  notice=authorized?"Protected diagnostic staffing loaded. Not certified.":coverage?"Coverage records loaded; staffing access unavailable.":"Protected records unavailable. Check staging sign-in and permissions.";
- }catch{if(token!==request||!active)return;records=null;coverage=null;overtime=null;timeEntries=null;scheduleOptions=null;scheduleDraft=null;authorized=false;notice="Protected records unavailable. Check staging sign-in and permissions."}
+ }catch{if(token!==request||!active)return;records=null;coverage=null;overtime=null;timeEntries=null;scheduleOptions=null;scheduleDraft=null;masterOpts=null;masterData=null;masterEvents=null;authorized=false;notice="Protected records unavailable. Check staging sign-in and permissions."}
  draw();
 }
 async function acknowledge(employee,reason){if(!active||!overtime)return;const token=request;const bounds=workBounds(otDay);try{const r=await db.rpc("wf_work_hours_acknowledge",{p_agency:agency,p_employee:employee,...bounds,p_reason:reason});if(token!==request||!active)return;otNotice=r.error?"Acknowledgment not accepted. Verify supervisory authority and current warning.":"Acknowledgment recorded.";await refresh()}catch{if(token===request&&active){otNotice="Acknowledgment unavailable.";draw()}}}
@@ -96,7 +100,12 @@ async function scheduleAction(name,args,created=false){if(!active||!scheduleOpti
 function createSchedule(v){return scheduleAction("wf_schedule_create_draft",{p_anchor:v.anchor,p_from:v.from,p_to:v.to,p_alpha_week1:v.alpha,p_bravo_week1:v.bravo,p_swap:v.swap},true)}
 function readSchedule(id){scheduleId=id;return refresh()}
 function setOnCall(id,day,employee){return scheduleAction("wf_schedule_set_on_call",{p_draft:id,p_day:day,p_employee:employee})}
-function clear(){++request;authorized=false;records=null;coverage=null;overtime=null;timeEntries=null;scheduleOptions=null;scheduleDraft=null;scheduleId="";scheduleNotice="";timeNotice="";otEmployee="";otNotice="";panel.replaceChildren()}
+async function masterAction(name,args,created=false){if(!active||!masterOpts||masterBusy)return;masterBusy=true;const token=request;try{const r=await db.rpc(name,{p_agency:agency,...args});if(token!==request||!active)return;masterNotice=r.error?"Master schedule action denied or invalid. Check current authority and conflicts.":"Planning action recorded.";if(!r.error&&created)masterId=r.data;await refresh()}catch{if(token===request&&active){masterNotice="Planning action unavailable.";draw()}}finally{masterBusy=false}}
+function createMaster(draft,prior,reason){return masterAction("wf_master_schedule_create",{p_draft:draft,p_prior:prior,p_reason:reason},true)}
+function readMaster(id){masterId=id;return refresh()}
+function editMaster(id,x){return masterAction("wf_master_schedule_set_member",{p_version:id,p_employee:x.employee,p_shift:x.shift,p_from:x.from,p_to:x.to,p_role:x.role,p_kind:x.kind,p_reason:x.reason})}
+function transitionMaster(id,action,reason){return masterAction("wf_master_schedule_transition",{p_version:id,p_action:action,p_reason:reason})}
+function clear(){++request;authorized=false;records=null;coverage=null;overtime=null;timeEntries=null;scheduleOptions=null;scheduleDraft=null;masterOpts=null;masterData=null;masterEvents=null;masterId="";masterNotice="";scheduleId="";scheduleNotice="";timeNotice="";otEmployee="";otNotice="";panel.replaceChildren()}
 const prev=window.navigate;
 if(typeof prev==="function")window.navigate=function(id){prev(id);active=id==="schedule";clearInterval(poll);poll=null;if(active){if(root&&!root.contains(panel))root.append(panel);refresh();poll=setInterval(()=>{if(!document.hidden)refresh()},60000)}else clear()};
 db.auth.onAuthStateChange(()=>{clear();if(active){notice="Session changed. Rechecking access.";draw();setTimeout(()=>{if(active)refresh()},0)}});
