@@ -9,12 +9,13 @@ const descriptions={
  "Coverage History":"Authorized staffing decisions and audit events will appear here."
 };
 function element(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n}
-export function renderCoverage(root,{shift,date,selected="Request Coverage"}={}){
+export function renderCoverage(root,{shift,date,selected="Request Coverage",data=null,onSelect=()=>{}}={}){
  const section=element("section");section.className="coverage-interface";section.setAttribute("aria-label","Coverage requests");
- section.append(element("h4","Staffing Coverage"),element("p","Development preview — operational coverage access is unavailable. No requests or approvals can be submitted."));
+ section.append(element("h4","Staffing Coverage"),element("p","Read-only staging — publishing, volunteering and approvals are locked."));
  const nav=element("div");nav.className="sb-tools";nav.setAttribute("role","group");nav.setAttribute("aria-label","Coverage views");
  const body=element("div");body.setAttribute("aria-live","polite");
  function show(tab){
+  onSelect(tab);
   for(const b of nav.children)b.setAttribute("aria-pressed",String(b.textContent===tab));
   body.replaceChildren(element("h5",tab),element("p",descriptions[tab]));
   if(tab==="Request Coverage"){
@@ -32,7 +33,11 @@ export function renderCoverage(root,{shift,date,selected="Request Coverage"}={})
    field("Operational reason",element("textarea"));
    const publish=element("button","Publish coverage request");publish.type="submit";publish.disabled=true;fieldset.append(publish);form.append(fieldset);body.append(form);
   }else{
-   body.append(element("p","Records unavailable — not a confirmed empty list."));
+   const rows=tab==="My Coverage"?data?.mine:tab==="Pending Approvals"?data?.review:tab==="Coverage History"?data?.mine?.filter(r=>["confirmed","denied","withdrawn","canceled"].includes(r.status)):data?.available;
+   if(!Array.isArray(rows))body.append(element("p","Records unavailable — not a confirmed empty list."));
+   else if(!rows.length)body.append(element("p",tab==="Available Coverage"?"Opportunity discovery is locked.":"No matching records returned."));
+   else for(const r of rows){const item=element("article");item.className="sb-day";const fmt=x=>Number.isFinite(Date.parse(x))?new Date(x).toLocaleString("en-US",{timeZone:"America/Chicago"}):"Unknown";item.append(element("h6",String(r.shift??"Shift")+" · "+String(r.status??"Unknown")),element("p",fmt(r.start)+" – "+fmt(r.end)+" CT"),element("p","Qualification: "+String(r.role??"Unknown")));if(tab==="Pending Approvals")item.append(element("p","Employee: "+String(r.employee??"Unknown")));body.append(item);}
+   if(tab==="Coverage History")body.append(element("p","Personal completed requests only; department audit history is not connected."));
    const action=element("button",tab==="Available Coverage"?"Volunteer":tab==="Pending Approvals"?"Review decision":tab==="My Coverage"?"Withdraw pending request":"View audit record");action.type="button";action.disabled=true;body.append(action);
   }
  }
