@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {reportBounds,staffingPayload,coveragePayload,intervalLines} from "../staffing-staging-adapter.mjs";
+test("Chicago winter dates",()=>assert.deepEqual(reportBounds("2026-12-07","Daily"),{p_from:"2026-12-07T06:00:00.000Z",p_to:"2026-12-08T06:00:00.000Z"}));
+test("DST spring day",()=>assert.deepEqual(reportBounds("2026-03-08","Daily"),{p_from:"2026-03-08T06:00:00.000Z",p_to:"2026-03-09T05:00:00.000Z"}));
+test("DST fall day",()=>assert.deepEqual(reportBounds("2026-11-01","Daily"),{p_from:"2026-11-01T05:00:00.000Z",p_to:"2026-11-02T06:00:00.000Z"}));
+test("monthly report",()=>assert.equal(reportBounds("2026-12-07","Monthly").p_to,"2027-01-01T06:00:00.000Z"));
+test("weekly Monday",()=>assert.equal(reportBounds("2026-12-09","Weekly").p_from,"2026-12-07T06:00:00.000Z"));
+test("staffing fails closed",()=>{assert.equal(staffingPayload({shifts:[]}),null);assert.equal(staffingPayload({authoritative:true,alerts_enabled:false,shifts:[]}),null);assert.ok(staffingPayload({authoritative:false,alerts_enabled:false,shifts:[]}))});
+test("coverage fails closed",()=>{assert.equal(coveragePayload({activation_locked:false,mine:[],review:[],available:[]}),null);assert.equal(coveragePayload({activation_locked:true,mine:[],review:[],available:[{}]}),null);assert.ok(coveragePayload({activation_locked:true,mine:[],review:[],available:[]}))});
+test("interval timeline and invalid records",()=>{assert.equal(intervalLines({diagnostics:{intervals:[{start:"2026-12-07T12:00Z",end:"2026-12-07T18:00Z",available:4,shortage:1,lieutenant_shortage:0,sergeant_shortage:1},{}]}}).length,1);assert.deepEqual(intervalLines({}),[])});
