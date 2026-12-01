@@ -1,0 +1,3 @@
+export function validDraft(v){const dates=[v.anchor,v.from,v.to];if(!dates.every(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d))return false;const n=(Date.parse(v.to)-Date.parse(v.from))/86400000;return new Date(v.anchor).getUTCDay()===1&&n>0&&n<=56&&[v.alpha,v.bravo,v.swap].every(x=>typeof x==="boolean")}
+export function draftOptions(d){return d?.activation_locked===true&&Array.isArray(d.drafts)&&Array.isArray(d.employees)?d:null}
+export function draftPayload(d){return d?.activation_locked===true&&d.authoritative===false&&Array.isArray(d.shifts)&&Array.isArray(d.on_call)?d:null}
