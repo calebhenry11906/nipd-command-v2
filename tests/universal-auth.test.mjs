@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {normalizeEmail,validEmail,validPassword,recoveryLink,assuranceReady,RESET_NOTICE} from "../universal-auth-core.mjs";
+test("registered work email normalization",()=>{assert.equal(normalizeEmail(" A@NEWIBERIAPOLICE.COM "),"a@newiberiapolice.com");assert.ok(validEmail("a@newiberiapolice.com"));assert.equal(validEmail("a@gmail.com"),false)});
+test("fictional staging email supported",()=>assert.ok(validEmail("nipd-test-officer@example.invalid")));
+test("minimum eight characters and bcrypt byte ceiling",()=>{assert.equal(validPassword("1234567"),false);assert.ok(validPassword("12345678"));assert.equal(validPassword("a".repeat(73)),false)});
+test("recovery targets same origin and deployment path",()=>assert.equal(recoveryLink("https://staging.example.com","/app/leave-secure.html"),"https://staging.example.com/app/leave-secure.html?recovery=1"));
+test("assurance fail closed",()=>{assert.ok(assuranceReady({currentLevel:"aal2"}));assert.equal(assuranceReady({currentLevel:"aal1"}),false);assert.equal(assuranceReady(null),false)});
+test("generic recovery response",()=>assert.match(RESET_NOTICE,/If the registered account is eligible/));
+test("universal page retains protection and no old routine OTP",()=>{const h=readFileSync(new URL("../leave-secure.html",import.meta.url),"utf8");for(const s of ["signInWithPassword","signInWithPasskey","resetPasswordForEmail","PASSWORD_RECOVERY",'signout("global")',"challengeAndVerify","wf_my_agencies"])assert.ok(h.includes(s));assert.ok(!h.includes("signInWithOtp"));assert.ok(!h.includes('value="chenry@'));assert.ok(!h.includes("signUp("))});
