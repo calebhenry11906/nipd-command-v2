@@ -1,0 +1,36 @@
+name: Staging real authentication
+on:
+  workflow_dispatch:
+    inputs:
+      execute_live:
+        description: Run real Auth tests against dedicated fictional staging fixtures
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/staging-real-auth.test.mjs
+  live:
+    needs: offline
+    if: inputs.execute_live && github.ref == 'refs/heads/development/staffing-board'
+    runs-on: ubuntu-latest
+    environment: workforce-staging-auth-tests
+    concurrency: workforce-staging-auth-tests
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/staging-real-auth.mjs
+        env:
+          NIPD_STAGING_CONFIRM: fictional-only
+          NIPD_STAGING_PUBLISHABLE_KEY: ${{ secrets.NIPD_STAGING_PUBLISHABLE_KEY }}
+          NIPD_AUTH_FIXTURES: ${{ secrets.NIPD_AUTH_FIXTURES }}
