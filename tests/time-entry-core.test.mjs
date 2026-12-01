@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {validateEntry,timeEntryPayload} from "../time-entry-core.mjs";
+const now=Date.parse("2026-12-02T00:00:00Z"),v={employee:"synthetic",category:"patrol",start:"2026-12-01T06:00:00Z",end:"2026-12-01T18:00:00Z",reason:"Regular shift"};
+test("historical entry accepted",()=>assert.ok(validateEntry(v,now)));
+test("future work rejected",()=>assert.equal(validateEntry({...v,end:"2026-12-03T00:00:00Z"},now),false));
+test("invalid interval rejected",()=>assert.equal(validateEntry({...v,end:v.start},now),false));
+test("historical over-18-hour record retained",()=>assert.ok(validateEntry({...v,start:"2026-12-01T00:00:00Z",end:"2026-12-01T20:00:00Z"},now)));
+test("unknown category and missing reason rejected",()=>{assert.equal(validateEntry({...v,category:"unknown"},now),false);assert.equal(validateEntry({...v,reason:" "},now),false)});
+test("locked payload required",()=>{assert.ok(timeEntryPayload({activation_locked:true,actor:"synthetic",mine:[],review:[]}));assert.equal(timeEntryPayload({activation_locked:false,actor:"synthetic",mine:[],review:[]}),null)});
