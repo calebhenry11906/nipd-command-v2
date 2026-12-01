@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {masterOptions,masterPayload,masterHistory,allowedActions,validMember,validReason,clean} from "../master-schedule-core.mjs";
+const s={activation_locked:true,authoritative:false,version:"v",assignments:[],employees:[],assignment_count:1,overlaps:0,detail_conflicts:0,acting_unverified:0};
+const v={id:"v",state:"draft",created_by:"a",reviewed_by:"b",starts_on:"2026-12-01",ends_before:"2026-12-15"};
+test("options fail closed",()=>{assert.ok(masterOptions({activation_locked:true,actor:"a",versions:[],employees:[],drafts:[]}));assert.equal(masterOptions({activation_locked:false,actor:"a",versions:[],employees:[],drafts:[]}),null)});
+test("snapshot must match version and remain locked",()=>{assert.ok(masterPayload({activation_locked:true,version:v,snapshot:s}));assert.equal(masterPayload({activation_locked:true,version:v,snapshot:{...s,version:"x"}}),null);assert.equal(masterPayload({activation_locked:true,version:v,snapshot:{...s,authoritative:true}}),null)});
+test("only creator submits",()=>{assert.deepEqual(allowedActions(v,"a",s),["submit"]);assert.deepEqual(allowedActions(v,"b",s),[])});
+test("independent approval only",()=>{assert.deepEqual(allowedActions({...v,state:"submitted"},"a",s),[]);assert.deepEqual(allowedActions({...v,state:"submitted"},"b",s),["approve","reject"])});
+test("conflicts block approval",()=>{for(const k of ["overlaps","detail_conflicts","acting_unverified"]){assert.equal(clean({...s,[k]:1}),false);assert.deepEqual(allowedActions({...v,state:"submitted"},"b",{...s,[k]:1}),["reject"])}});
+test("reviewer alone publishes clean snapshot",()=>{assert.deepEqual(allowedActions({...v,state:"approved"},"b",s),["publish"]);assert.deepEqual(allowedActions({...v,state:"approved"},"a",s),[]);assert.deepEqual(allowedActions({...v,state:"published"},"b",s),[])});
+test("effective dates and role validated",()=>{const m={employee:"e",shift:"Alpha",from:"2026-12-01",to:"2026-12-15",kind:"temporary",role:"patrol",reason:"Temporary transfer"};assert.ok(validMember(m,v));assert.equal(validMember({...m,to:"2026-12-16"},v),false);assert.equal(validMember({...m,kind:"acting"},v),false)});
+test("history scoped to selected version",()=>{assert.deepEqual(masterHistory({activation_locked:true,version:"v",events:[]},"v"),[]);assert.equal(masterHistory({activation_locked:true,version:"x",events:[]},"v"),null);assert.equal(validReason(" "),false)});
