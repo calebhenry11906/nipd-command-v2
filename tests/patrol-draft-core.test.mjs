@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {validDraft,draftOptions,draftPayload} from "../patrol-draft-core.mjs";
+const v={anchor:"2026-12-07",from:"2026-12-07",to:"2027-02-01",alpha:true,bravo:false,swap:true};
+test("56 day draft accepted",()=>assert.ok(validDraft(v)));
+test("non Monday anchor rejected",()=>assert.equal(validDraft({...v,anchor:"2026-12-06"}),false));
+test("oversized and reversed windows rejected",()=>{assert.equal(validDraft({...v,to:"2027-02-02"}),false);assert.equal(validDraft({...v,to:v.from}),false)});
+test("invalid calendar date and missing explicit rotation rejected",()=>{assert.equal(validDraft({...v,from:"2026-02-30"}),false);assert.equal(validDraft({...v,swap:null}),false)});
+test("protected options fail closed",()=>{assert.ok(draftOptions({activation_locked:true,drafts:[],employees:[]}));assert.equal(draftOptions({activation_locked:false,drafts:[],employees:[]}),null)});
+test("draft result must remain uncertified",()=>{assert.ok(draftPayload({activation_locked:true,authoritative:false,shifts:[],on_call:[]}));assert.equal(draftPayload({activation_locked:true,authoritative:true,shifts:[],on_call:[]}),null)});
