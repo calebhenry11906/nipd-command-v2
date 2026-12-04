@@ -60,7 +60,7 @@ function edit(id){const p=data.find(q=>q.id===id)||{name:"",rank:"Officer",radio
 function mount(){
  const module=byId("module");if(!module)return;module.insertAdjacentHTML("afterend",'<section id="assignmentRoot" class="assign-root"></section><div id="assignDialog" class="assign-overlay" role="dialog" aria-modal="true"></div>');
  const old=navigate;
- navigate=function(id){if(id==="schedule"){old(id);byId("module").classList.remove("active");byId("assignmentRoot").classList.add("active");byId("title").textContent="Shift Assignments";byId("subtitle").textContent="Personnel Assignments, training and radio calls";byId("topAction").textContent="← Dashboard";render()}else{byId("assignmentRoot").classList.remove("active");old(id)}};
+ navigate=function(id){if(id==="schedule"){old(id);byId("module").classList.remove("active");byId("assignmentRoot").classList.add("active");byId("title").textContent="Shift Assignments";byId("subtitle").textContent="Protected staffing and scheduling diagnostics";byId("topAction").hidden=true;byId("assignmentRoot").replaceChildren()}else{byId("assignmentRoot").classList.remove("active");old(id)}};
  const item=modules.find(m=>m.id==="schedule");if(item){item.name="Shift Assignments";item.desc="Personnel, training and unit assignments"}
  document.querySelectorAll("[data-nav='schedule'] .navText").forEach(x=>x.textContent="Shift Assignments");
  document.querySelectorAll("[data-nav='schedule']").forEach(x=>{if(!x.querySelector(".navText")){const spans=x.querySelectorAll("span");if(spans.length===1)spans[0].textContent="Shift Assignments"}});
