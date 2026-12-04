@@ -1,0 +1,55 @@
+// Local, mocked Chromium only. External requests are blocked; no production/staging data is accessed.
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const http=require("node:http");
+const {chromium}=require("playwright");
+const root=path.resolve(__dirname,"..");
+const types={".html":"text/html",".js":"application/javascript",".mjs":"application/javascript",".css":"text/css",".png":"image/png",".jpg":"image/jpeg",".svg":"image/svg",".webp":"image/webp"};
+const server=http.createServer((req,res)=>{
+ const name=new URL(req.url,"http://127.0.0.1").pathname;
+ const file=path.resolve(root,"."+name);
+ if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return}
+ res.writeHead(200,{"Content-Type":types[path.extname(file)]||"application/octet-stream","Cache-Control":"no-store"});res.end(fs.readFileSync(file));
+});
+const sdk=`export function createClient(){
+ return {auth:{getUser:async()=>({data:{user:null},error:null}),getSession:async()=>({data:{session:null},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),mfa:{getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:"aal1"}})},signOut:async()=>({error:null})},rpc:async()=>({data:null,error:{message:"Fictional unauthenticated session"}})};
+}`;
+async function run(){
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ const base="http://127.0.0.1:"+server.address().port;
+ const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
+ try{
+ for(const [label,viewport] of [["desktop",{width:1440,height:900}],["mobile-sized",{width:390,height:844}]]){
+  const ctx=await browser.newContext({viewport});
+  await ctx.route("**/*",route=>{
+   const url=new URL(route.request().url());
+   if(url.origin===base)return route.continue();
+   if(url.hostname==="esm.sh"||url.hostname==="cdn.jsdelivr.net")return route.fulfill({status:200,contentType:"application/javascript",headers:{"access-control-allow-origin":"*"},body:sdk});
+   return route.abort();
+  });
+  const page=await ctx.newPage(),errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.goto(base+"/index.html");
+  await page.waitForFunction(()=>typeof window.NIPD_SECURE_CLIENT!=="undefined"&&typeof window.NIPD_PROFILE_OPEN==="function");
+  assert.equal(await page.locator("#role").count(),0);
+  assert.equal(await page.locator("#topAction").isHidden(),true);
+  assert.equal(await page.locator('[data-nav="settings"]:visible').count(),0);
+  assert.doesNotMatch(await page.locator("#dashboard").innerText(),/Sample Weekly Coverage|Demo Employee/);
+  async function open(id){await page.locator('[data-nav="'+id+'"]:visible').first().click()}
+  await open("leave");await page.locator("#leaveRoot").getByText(/Sign in with your authorized staging account/).waitFor();
+  await open("schedule");await page.locator("#phase2cRoster").getByText(/Staffing data unavailable/).waitFor();
+  await open("policies");await page.locator("#nipdPolicies").getByText(/Sign in with your NIPD account/).waitFor();
+  assert.doesNotMatch(await page.locator("#nipdPolicies").innerText(),/Policy 418|Field Training Program/);
+  await open("equipment");await page.locator("#moduleInfo").getByText(/No requests can be submitted here/).waitFor();
+  await open("security");await page.locator("#moduleInfo").getByText(/remain unavailable/).waitFor();
+  await open("directory");await page.locator("#phase3bDirectory").getByText(/Sign in through the NIPD secure login/).waitFor();
+  await open("requests");await page.locator("#nipdMyRequests").getByText(/Sign in through Workforce Staging/).waitFor();
+  await open("dashboard");assert.equal(await page.locator("#nipdMyRequests").isHidden(),true);
+  assert.deepEqual(errors,[],label+" runtime errors");
+  console.log("PASS "+label+" dashboard navigation and unauthenticated module locks");
+  await ctx.close();
+ }
+ }finally{await browser.close()}
+}
+run().then(()=>server.close(),e=>{console.error(e);server.close();process.exitCode=1});
