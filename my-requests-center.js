@@ -1,18 +1,35 @@
-/* Read-only view for consolidated submissions. */
-(()=>{const host=document.getElementById("module");const panel=document.createElement("section");panel.id="nipdMyRequests";panel.className="ops-screen";panel.hidden=true;host?.append(panel);async function render(){
+/* Protected read-only request tracker; stale responses cannot cross sessions or navigation. */
+(()=>{
+const host=document.getElementById("module"),panel=document.createElement("section");
+panel.id="nipdMyRequests";panel.className="ops-screen";panel.hidden=true;host?.append(panel);
+let generation=0,subscribed=null;
+const clear=()=>{++generation;panel.replaceChildren()};
+const visible=()=>!panel.hidden&&!document.hidden;
+function bind(client){
+ if(subscribed===client)return;subscribed=client;
+ client.auth.onAuthStateChange(()=>{clear();if(visible())setTimeout(render,0)});
+}
+async function render(){
+ if(!visible())return;
+ const client=window.NIPD_SECURE_CLIENT;if(client)bind(client);
+ const token=++generation;
+ const current=()=>token===generation&&visible();
  panel.replaceChildren();
  const title=document.createElement("h2");title.textContent="Request Tracker";
- const msg=document.createElement("p");msg.textContent="Loading your authorized submissions…";
- panel.append(title,msg);
- try {
-  const client=window.NIPD_SECURE_CLIENT;
+ const msg=document.createElement("p");msg.textContent="Loading your authorized submissions…";panel.append(title,msg);
+ try{
   if(!client){msg.textContent="Secure data connection is unavailable.";return}
-  const {data:{user}}=await client.auth.getUser();
-  if(!user){msg.textContent="Sign in through Workforce Staging to view your own requests.";return}
+  const {data:{user},error:authError}=await client.auth.getUser();
+  if(!current())return;
+  if(authError||!user){msg.textContent="Sign in through Workforce Staging to view your own requests.";return}
   const {data,error}=await client.rpc("wf_my_requests_summary",{p_agency:window.NIPD_SECURE_AGENCY});
+  if(!current())return;
   if(error){msg.textContent="Request records could not be verified.";return}
   window.NIPD_RENDER_REQUEST_LIST?.(panel,Array.isArray(data)?data:[]);
- }catch(_){msg.textContent="Unable to retrieve requests."}
+ }catch(_){if(current())msg.textContent="Unable to retrieve requests."}
 }
-const previous=window.navigate;if(typeof previous==="function")window.navigate=function(id){previous(id);panel.hidden=id!=="requests";if(id==="requests")render()};
+const previous=window.navigate;
+if(typeof previous==="function")window.navigate=function(id){previous(id);clear();panel.hidden=id!=="requests";if(visible())render()};
+document.addEventListener("visibilitychange",()=>{clear();if(visible())render()});
+window.addEventListener("pagehide",clear);
 })();
