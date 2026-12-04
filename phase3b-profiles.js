@@ -100,3 +100,9 @@ window.NIPD_PROFILE_OPEN=async employee=>{
   edit.replaceWith(form);
  };
 };
+
+// Remove restricted records and invalidate pending overlay responses on session/page changes.
+const clearProfiles=()=>document.querySelectorAll(".ed-profile-overlay").forEach(overlay=>overlay.remove());
+db.auth.onAuthStateChange(clearProfiles);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)clearProfiles()});
+window.addEventListener("pagehide",clearProfiles);
