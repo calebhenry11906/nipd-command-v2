@@ -51,5 +51,19 @@ jobs:
       - run: python3 -c 'import pathlib; s=pathlib.Path("leave-secure.html").read_text(); print(s.split("<script type=\"module\">",1)[1].split("</script>",1)[0])' | node --input-type=module --check
 
       - run: |
-          for file in phase2b-leave.js phase3b-directory.js phase3b-profiles.js phase4-policy-library.js; do node --input-type=module --check < "$file" || exit 1; done
-          for file in my-requests-center.js policies-directives.js employee-directory.js shift-assignments.js leave-training.js; do node --check "$file" || exit 1; done
+          for file in phase2b-leave.js phase3b-directory.js phase3b-profiles.js phase4-policy-library.js phase3b-admin.js admin-access-gate.js; do node --input-type=module --check < "$file" || exit 1; done
+          for file in my-requests-center.js policies-directives.js employee-directory.js shift-assignments.js leave-training.js admin-center.js; do node --check "$file" || exit 1; done
+
+  dashboard-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install existing pinned browser test tools
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - run: node tests/staging-dashboard-browser.cjs
