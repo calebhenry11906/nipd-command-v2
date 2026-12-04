@@ -6,7 +6,7 @@ const panel=document.createElement("section");
 panel.id="phase3bDirectory";
 panel.className="ed-unified-directory";
 const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
-let people=[],mode="rcn",query="",division="All",currentUser=null,loading=false;
+let people=[],mode="rcn",query="",division="All",currentUser=null,sequence=0;
 function activeDirectory(){return root?.classList.contains("active")&&root.querySelector('[data-ed-tab="Directory"].active')!==null}
 function mount(){
  if(!root)return;
@@ -97,20 +97,25 @@ function state(msg){
  mount();panel.replaceChildren(make("h3","Employee Directory"),make("p",msg,"ed-secure-message"));
 }
 async function refresh(){
- if(!activeDirectory()){mount();return}
- if(loading)return;loading=true;
+ if(!activeDirectory()||document.hidden){mount();return}
+ const token=++sequence;const current=()=>token===sequence&&activeDirectory()&&!document.hidden;
+ people=[];state("Checking protected employee directory…");
  try{
   const {data:{user},error}=await db.auth.getUser();
+  if(!current())return;
   if(error||!user){currentUser=null;people=[];state("Sign in through the NIPD secure login to access the employee roster.");return}
   if(currentUser!==user.id)people=[];
   currentUser=user.id;state("Loading protected employee directory…");
   const result=await db.rpc("wf_directory_list",{p_agency:agency});
+  if(!current())return;
   if(result.error){state("Unable to verify directory access for this account.");return}
   people=Array.isArray(result.data)?result.data:[];render();
- }catch(_){state("Unable to load the protected directory.");}
- finally{loading=false}
+ }catch(_){if(current())state("Unable to load the protected directory.");}
 }
 const previous=window.navigate;
-if(typeof previous==="function")window.navigate=function(id){previous(id);if(id==="directory")refresh();else mount()};
+if(typeof previous==="function")window.navigate=function(id){previous(id);if(id==="directory")refresh();else{clear();mount()}};
 if(root)root.addEventListener("click",e=>{if(e.target.closest("[data-ed-tab]"))setTimeout(()=>{if(activeDirectory())refresh();else mount()},0)});
-db.auth.onAuthStateChange(()=>{if(activeDirectory())setTimeout(refresh,0)});
+function clear(){++sequence;currentUser=null;people=[];panel.replaceChildren();}
+db.auth.onAuthStateChange(()=>{clear();if(activeDirectory()&&!document.hidden)setTimeout(refresh,0)});
+document.addEventListener("visibilitychange",()=>{clear();if(activeDirectory()&&!document.hidden)refresh()});
+window.addEventListener("pagehide",clear);
