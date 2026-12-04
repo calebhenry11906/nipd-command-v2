@@ -1,0 +1,56 @@
+-- Staging-only synthetic private directory, policy metadata and admin checks.
+do $test$
+declare a uuid:=gen_random_uuid(); a2 uuid:=gen_random_uuid(); l uuid:=gen_random_uuid(); o uuid:=gen_random_uuid(); x uuid:=gen_random_uuid(); d uuid:=gen_random_uuid(); ls uuid:=gen_random_uuid(); os uuid:=gen_random_uuid(); xs uuid:=gen_random_uuid(); ds uuid:=gen_random_uuid(); lp uuid:=gen_random_uuid(); op uuid:=gen_random_uuid(); xp uuid:=gen_random_uuid(); dp uuid:=gen_random_uuid(); policy1 uuid:=gen_random_uuid(); policy2 uuid:=gen_random_uuid(); policy3 uuid:=gen_random_uuid(); v1 uuid:=gen_random_uuid(); v2 uuid:=gen_random_uuid(); v3 uuid:=gen_random_uuid(); r jsonb; passed int:=0;
+begin
+ begin
+ insert into public.wf_agencies(id,name,active) values(a,'Synthetic resource test',true),(a2,'Synthetic second resource agency',true);
+ insert into auth.users(id,email) values(l,l::text||'@example.invalid'),(o,o::text||'@example.invalid'),(x,x::text||'@example.invalid'),(d,d::text||'@example.invalid');
+ insert into auth.sessions(id,user_id) values(ls,l),(os,o),(xs,x),(ds,d);
+ insert into public.staff_access(user_id,display_label,division,rank,enabled) values(l,'Fictional lieutenant','Patrol','Lieutenant',true),(o,'Fictional officer','Patrol','Officer',true),(x,'Fictional peer','Patrol','Officer',true),(d,'Fictional dispatcher','Communications','Civilian',true);
+ insert into public.wf_members(agency_id,user_id,rank,division,shift_name,enabled) values(a,l,'Lieutenant','Patrol','Alpha',true),(a,x,'Officer','Patrol','Bravo',true),(a,d,'Civilian','Communications',null,true),(a2,l,'Lieutenant','Patrol','Alpha',true),(a2,o,'Officer','Patrol','Alpha',true);
+ insert into public.wf_members(agency_id,user_id,rank,division,shift_name,enabled,supervisor_id) values(a,o,'Officer','Patrol','Alpha',true,l);
+ insert into public.wf_personnel_directory(id,agency_id,auth_user_id,full_name,rank,division,active,is_demo) values(lp,a,l,'Fictional lieutenant','Lieutenant','Patrol',true,false),(xp,a,x,'Fictional peer','Officer','Patrol',true,false),(dp,a,d,'Fictional dispatcher','Dispatcher','Communications',true,false);
+ insert into public.wf_personnel_directory(id,agency_id,auth_user_id,full_name,rank,division,active,is_demo,supervisor_person_id) values(op,a,o,'Fictional officer','Officer','Patrol',true,false,lp);
+ insert into public.wf_personnel_private(agency_id,person_id,personal_phone,home_address) values(a,op,'555-0100','Fictional test address');
+ insert into public.wf_site_administrators(agency_id,user_id,enabled,appointed_by) values(a,l,true,l);
+ insert into public.wf_policy_documents(id,agency_id,policy_number,title,status,visibility) values(policy1,a,'TEST-A','Fictional assigned policy','published','assigned_only'),(policy2,a,'TEST-B','Fictional general policy','published','department'),(policy3,a,'TEST-C','Fictional draft','draft','department');
+ insert into public.wf_policy_versions(id,policy_id,version_label,status,document_storage_path,document_sha256,published_at,approved_by,requires_acknowledgment) values(v1,policy1,'test-1','published','fictional/not-an-object-a.pdf',repeat('0',64),now(),l,true),(v2,policy2,'test-1','published','fictional/not-an-object-b.pdf',repeat('0',64),now(),l,false);
+ insert into public.wf_policy_versions(id,policy_id,version_label,status) values(v3,policy3,'test-1','draft');
+ insert into public.wf_policy_acknowledgment_requirements(agency_id,version_id,employee_id,status) values(a,v1,op,'assigned');
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',o,'aal','aal2','exp',extract(epoch from now()+interval '1 hour')::bigint,'session_id',os,'role','authenticated')::text,true);
+ r:=public.wf_policy_library(a);
+ if jsonb_array_length(r)<>2 or not exists(select 1 from jsonb_array_elements(r) j where j->>'id'=policy1::text and j->>'acknowledgment_status'='assigned') then raise exception 'FAIL assigned library status';end if;passed:=passed+1;
+ r:=wf_secure.wf_personnel_private_read(a,op);
+ if r->>'allowed' is distinct from 'true' or r->>'personal_phone' is distinct from '555-0100' then raise exception 'FAIL own contact';end if;passed:=passed+1;
+ if (wf_secure.wf_personnel_private_read(a,xp)->>'allowed')::boolean is distinct from false then raise exception 'FAIL peer read';end if;passed:=passed+1;
+ if wf_secure.wf_personnel_private_can_edit(a,op) is distinct from false then raise exception 'FAIL unauthorized edit';end if;passed:=passed+1;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',x,'aal','aal2','exp',extract(epoch from now()+interval '1 hour')::bigint,'session_id',xs,'role','authenticated')::text,true);
+ r:=public.wf_policy_library(a);
+ if jsonb_array_length(r)<>1 or r->0->>'id' is distinct from policy2::text then raise exception 'FAIL unassigned policy isolation';end if;passed:=passed+1;
+ if (wf_secure.wf_personnel_private_read(a,op)->>'allowed')::boolean is distinct from false then raise exception 'FAIL private peer isolation';end if;passed:=passed+1;
+ begin perform wf_secure.wf_dispatch_contact_read(a,op,'operational_callout');raise exception using errcode='ZX002',message='FAIL non-dispatch contact access';exception when sqlstate '42501' then passed:=passed+1;end;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',d,'aal','aal2','exp',extract(epoch from now()+interval '1 hour')::bigint,'session_id',ds,'role','authenticated')::text,true);
+ if wf_secure.wf_dispatch_contact_eligible(a) is distinct from true then raise exception 'FAIL dispatcher eligibility';end if;passed:=passed+1;
+ begin perform wf_secure.wf_dispatch_contact_read(a,op,null);raise exception using errcode='ZX002',message='FAIL null dispatch reason';exception when sqlstate '22023' then passed:=passed+1;end;
+ r:=wf_secure.wf_dispatch_contact_read(a,op,'operational_callout');
+ if r->>'allowed' is distinct from 'true' or r->>'personal_phone' is distinct from '555-0100' or r ? 'home_address' then raise exception 'FAIL minimal dispatch disclosure';end if;passed:=passed+1;
+ if not exists(select 1 from public.wf_audit where agency_id=a and actor_id=d and target_id=op and action='dispatch_contact_view') then raise exception 'FAIL dispatch audit';end if;passed:=passed+1;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',l,'aal','aal2','exp',extract(epoch from now()+interval '1 hour')::bigint,'session_id',ls,'role','authenticated')::text,true);
+ if wf_secure.wf_personnel_private_can_edit(a,op) is distinct from true then raise exception 'FAIL authorized edit permission';end if;passed:=passed+1;
+ r:=wf_secure.wf_personnel_private_edit(a,op,'555-0101','Fictional test address',null,null,null,null);
+ if r->>'updated' is distinct from 'true' then raise exception 'FAIL authorized edit';end if;passed:=passed+1;
+ if (public.wf_admin_access_overview(a)->>'is_admin')::boolean is distinct from true then raise exception 'FAIL appointed admin';end if;passed:=passed+1;
+ begin perform public.wf_admin_set_website_admin(a,o,null,'Fictional test decision');raise exception using errcode='ZX002',message='FAIL null admin decision';exception when sqlstate '22004' then passed:=passed+1;end;
+ begin perform public.wf_admin_set_personnel_edit(a,o,xp,null,'Fictional test decision',null);raise exception using errcode='ZX002',message='FAIL null delegation decision';exception when sqlstate '22004' then passed:=passed+1;end;
+ update public.wf_agencies set active=false where id=a;
+ if (wf_secure.wf_personnel_private_read(a,op)->>'allowed')::boolean is distinct from false then raise exception 'FAIL inactive private read';end if;passed:=passed+1;
+ if wf_secure.wf_personnel_private_can_edit(a,op) is distinct from false then raise exception 'FAIL inactive edit permission';end if;passed:=passed+1;
+ begin perform wf_secure.wf_personnel_private_edit(a,op,'555-0102',null,null,null,null,null);raise exception using errcode='ZX002',message='FAIL inactive private edit';exception when sqlstate '42501' then passed:=passed+1;end;
+ begin perform public.wf_admin_set_website_admin(a,o,true,'Fictional test decision');raise exception using errcode='ZX002',message='FAIL inactive admin grant';exception when sqlstate '42501' then passed:=passed+1;end;
+ begin perform public.wf_admin_set_personnel_edit(a,o,xp,true,'Fictional test decision',null);raise exception using errcode='ZX002',message='FAIL inactive delegation grant';exception when sqlstate '42501' then passed:=passed+1;end;
+ begin perform wf_secure.wf_admin_system_overview(a);raise exception using errcode='ZX002',message='FAIL inactive admin overview';exception when sqlstate '42501' then passed:=passed+1;end;
+ if passed<>22 then raise exception 'FAIL assertion count %',passed;end if;
+ raise exception using errcode='ZX001',message='Rollback all fictional resource fixtures';
+ exception when sqlstate 'ZX001' then null;end;
+ perform set_config('request.jwt.claims','{}',true);
+end $test$;
