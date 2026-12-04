@@ -9,14 +9,16 @@ panel.hidden=true;
 const el=(tag,text,klass)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(klass)n.className=klass;return n};
 const choice=(items,labelFn,valueFn)=>{const s=el("select");for(const item of items){const o=el("option",labelFn(item));o.value=valueFn(item);s.append(o)}return s};
 const control=(label,input)=>{const wrapper=el("label");wrapper.append(el("span",label));wrapper.append(input);return wrapper};
-let loading=false;
+let generation=0;const visible=()=>!panel.hidden&&!document.hidden&&window.NIPD_ADMIN_ALLOWED===true;function clear(){++generation;panel.replaceChildren()}
 function notice(message){panel.replaceChildren(el("h3","Website Administration"),el("p",message,"ed-admin-help"))}
 async function update(){
- if(loading)return;loading=true;
+ if(!visible())return;const ticket=++generation;const current=()=>ticket===generation&&visible();
  try{
   const {data:{user}}=await client.auth.getUser();
+  if(!current())return;
   if(!user){notice("Sign in to view your administrator status. No website administrators are appointed yet.");return}
   const {data,error}=await client.rpc("wf_admin_access_overview",{p_agency:agency});
+  if(!current())return;
   if(error){notice("Administrator status could not be verified.");return}
   if(!data?.is_admin){
  notice("Website Administrator access has not been assigned to this account. Police rank does not provide website administration permissions.");
@@ -30,11 +32,10 @@ async function update(){
  }
  return
 }
-  await render(data);
- }catch(_){notice("Unable to load the administration console.");}
- finally{loading=false}
+  if(current())render(data,user.id);
+ }catch(_){if(current())notice("Unable to load the administration console.");}
 }
-async function render(data){
+function render(data,viewer){
  panel.replaceChildren();
  panel.append(el("h3","Website Administration"),el("p","Authorized administrators only. Grants and revocations are enforced by Supabase and audited.","ed-admin-help"));
  const accounts=data.eligible_accounts||[],targets=data.targets||[],admins=data.administrators||[],grants=data.delegations||[];
@@ -53,7 +54,6 @@ async function render(data){
   });
   panel.append(form);return form;
  }
- const viewer=(await client.auth.getUser()).data.user?.id;
  const memberChoices=accounts.filter(x=>x.user_id!==viewer).map(x=>({id:x.user_id,label:x.label+" · "+x.rank}));
  const subject=choice(memberChoices,x=>x.label,x=>x.id);
  const adminToggle=choice([{v:"true",label:"Grant Website Administrator"},{v:"false",label:"Revoke Website Administrator"}],x=>x.label,x=>x.v);
@@ -80,11 +80,13 @@ async function render(data){
 }
 const previous=window.navigate;
 if(typeof previous==="function")window.navigate=function(id){
- previous(id);
+ previous(id);clear();
  panel.hidden=id!=="settings"||window.NIPD_ADMIN_ALLOWED!==true;
  if(id==="settings" && window.NIPD_ADMIN_ALLOWED===true && parent){
   if(!parent.contains(panel))parent.append(panel);
   update();
  }
 };
-client.auth.onAuthStateChange(()=>{if(parent?.classList.contains("active") && document.getElementById("title")?.textContent==="Administration")setTimeout(update,0)});
+client.auth.onAuthStateChange(()=>{clear();panel.hidden=true});
+document.addEventListener("visibilitychange",()=>{clear();if(visible())update()});
+window.addEventListener("pagehide",clear);
