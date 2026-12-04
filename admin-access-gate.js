@@ -11,7 +11,7 @@ function apply(allowed){
   button.setAttribute("aria-hidden",String(!window.NIPD_ADMIN_ALLOWED));
  }
  const panel=document.getElementById("edAdminPanel");
- if(panel&&!window.NIPD_ADMIN_ALLOWED)panel.hidden=true;
+ if(!window.NIPD_ADMIN_ALLOWED){if(panel){panel.hidden=true;panel.replaceChildren()}const overview=document.getElementById("nipdAdministration");if(overview){overview.hidden=true;overview.replaceChildren()}}
  if(!window.NIPD_ADMIN_ALLOWED&&document.getElementById("title")?.textContent==="Administration")window.navigate?.("dashboard");
 }
 async function verify(){
@@ -26,6 +26,7 @@ async function verify(){
   apply(!result.error&&result.data?.is_admin===true);
  }catch(_){if(ticket===version)apply(false)}
 }
-db.auth.onAuthStateChange(()=>{setTimeout(verify,0)});
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")verify()});
+db.auth.onAuthStateChange(()=>{++version;verifiedUserId=null;apply(false);if(!document.hidden)setTimeout(verify,0)});
+document.addEventListener("visibilitychange",()=>{++version;apply(false);if(!document.hidden)verify()});
+window.addEventListener("pagehide",()=>{++version;apply(false)});
 verify();
