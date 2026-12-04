@@ -55,7 +55,7 @@ jobs:
           for file in my-requests-center.js policies-directives.js employee-directory.js shift-assignments.js leave-training.js admin-center.js; do node --check "$file" || exit 1; done
 
   dashboard-browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
