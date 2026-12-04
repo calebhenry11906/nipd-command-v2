@@ -1,6 +1,6 @@
-# Original department-wide launch checklist — conservative certification baseline
+# Original department-wide launch checklist — technical verification and operational certification
 
-December 4, 2026. Feature freeze. Staging only. No item is marked COMPLETE AND VERIFIED solely on simulated tests, code changes, or prior unverified statements. This is a conservative baseline, not a claim of no implementation progress. Operational and real-auth evidence is still required. Denominator: 87. Verified operational completions recorded: 0.
+December 4, 2026. Feature freeze. Staging only. Denominator: 87. COMPLETE AND VERIFIED means the named technical requirement has repeatable staging evidence within the explicitly stated scope; it does not certify actual employee login, a real roster, browser acceptance, or operational launch. Verified technical requirements: 11/87 (12.6%). Operational certification: 0/87 formally signed off. Do not activate any uncertified workflows.
 
 ## 1. Authentication and Account Security
 
@@ -40,21 +40,21 @@ December 4, 2026. Feature freeze. Staging only. No item is marked COMPLETE AND V
 - BLOCKED — USER ASSISTANCE REQUIRED — Confirm Alpha, Bravo, Charlie and Delta rosters.
 - BLOCKED — USER ASSISTANCE REQUIRED — Certify the official two-week patrol rotation.
 - BLOCKED — USER ASSISTANCE REQUIRED — Confirm eight-week rotation dates and day/night changes.
-- IMPLEMENTED — TESTING REQUIRED — Verify automatic schedule generation.
+- COMPLETE AND VERIFIED — Verify automatic schedule generation. **Technical scope:** Synthetic command draft creation, 14/56-day rotation and invalid-anchor tests; official roster and rotation pending.
 - BLOCKED — USER ASSISTANCE REQUIRED — Establish acting supervisor assignments.
-- IMPLEMENTED — TESTING REQUIRED — Verify minimum staffing of five qualified personnel.
-- IMPLEMENTED — TESTING REQUIRED — Verify manpower and supervisory shortage calculations.
+- COMPLETE AND VERIFIED — Verify minimum staffing of five qualified personnel. **Technical scope:** Full five-person and duplicate-count calculation assertions; no operational roster certification.
+- COMPLETE AND VERIFIED — Verify manpower and supervisory shortage calculations. **Technical scope:** Empty/partial shifts, qualified supervisory gaps and approved leave integration assertions.
 - IMPLEMENTED — TESTING REQUIRED — Test daily, weekly and monthly calendars.
 - BLOCKED — USER ASSISTANCE REQUIRED — Approve and publish the initial master schedule.
 
 ## 5. Vacation and Training
 
 - BLOCKED — USER ASSISTANCE REQUIRED — Enter existing approved vacation and training dates.
-- IMPLEMENTED — TESTING REQUIRED — Verify employee leave submission.
-- IMPLEMENTED — TESTING REQUIRED — Verify Sergeant first-level approval.
-- IMPLEMENTED — TESTING REQUIRED — Verify Lieutenant final approval.
-- IMPLEMENTED — TESTING REQUIRED — Verify denial and cancellation workflows.
-- IMPLEMENTED — TESTING REQUIRED — Verify approved absences automatically affect staffing.
+- COMPLETE AND VERIFIED — Verify employee leave submission. **Technical scope:** Simulated authenticated claims, fictional vacation and training records; pending status and overlap denial verified.
+- COMPLETE AND VERIFIED — Verify Sergeant first-level approval. **Technical scope:** Assigned Sergeant positive and unauthorized/null/inactive-agency negative assertions.
+- COMPLETE AND VERIFIED — Verify Lieutenant final approval. **Technical scope:** Independent assigned Lieutenant approved; absence, audit and outbox persisted inside rollback transaction.
+- COMPLETE AND VERIFIED — Verify denial and cancellation workflows. **Technical scope:** Fictional denial, owner cancellation and inactive-agency cancellation rejection.
+- COMPLETE AND VERIFIED — Verify approved absences automatically affect staffing. **Technical scope:** Actual staging staffing RPC: pending leave 3 available/24 coverage hours, approved leave 2 available/36 hours; nonauthoritative flags preserved.
 
 ## 6. Shift Coverage and Transfers
 
@@ -82,9 +82,9 @@ December 4, 2026. Feature freeze. Staging only. No item is marked COMPLETE AND V
 - IMPLEMENTED — TESTING REQUIRED — Verify overtime and security detail hours.
 - IMPLEMENTED — TESTING REQUIRED — Verify hours worked for other divisions.
 - IMPLEMENTED — TESTING REQUIRED — Verify training and activated on-call hours.
-- IMPLEMENTED — TESTING REQUIRED — Test employee time submissions and supervisory approvals.
-- IMPLEMENTED — TESTING REQUIRED — Test historical time corrections.
-- IMPLEMENTED — TESTING REQUIRED — Verify 120-hour warnings within a two-week period.
+- COMPLETE AND VERIFIED — Test employee time submissions and supervisory approvals. **Technical scope:** Rollback time-entry suite verified original submission and independent approval; signed-JWT acceptance pending.
+- COMPLETE AND VERIFIED — Test historical time corrections. **Technical scope:** Six rollback assertions including same-interval correction, duplicate prevention and ledger supersession.
+- COMPLETE AND VERIFIED — Verify 120-hour warnings within a two-week period. **Technical scope:** Staging work-hour metrics exact 120 without warning and over 120 with warning; report browser acceptance pending.
 - IMPLEMENTED — TESTING REQUIRED — Verify the 18-hour continuous-work restriction.
 - IMPLEMENTED — TESTING REQUIRED — Verify printable employee work-hour reports.
 
@@ -130,3 +130,17 @@ December 4, 2026. Feature freeze. Staging only. No item is marked COMPLETE AND V
 - Time correction uniqueness migration applied to staging only.
 - Security review: 49 authenticated security-definer findings, leaked password protection disabled. Legacy shift/detail transfers require eligibility and policy reconciliation review, including auto-approval of details versus checklist supervisor approval requirement; do not change policy by inference.
 - Hosted Auth and Resend settings, actual fictional accounts, controlled email delivery, physical passkeys, authoritative roster/rotation and departmental approvals remain blocked.
+
+
+## Integration and stabilization evidence — December 4, 2026
+- Prior SQL assertions: 61 auth/role isolation + 6 time correction + 11 calculation boundaries. Current leave workflow suite: 21 assertions (replaces earlier 10 and 16 count). Planning integration: 18 assertions. Distinct total: 117. SQL simulated JWT claims are not signed JWT or device tests. All fictional records were rolled back; calculation tests are read-only.
+- Leave/shift fail-closed decision migration: 8dca9099e1a65a584f8492fe5ef10f4cd2a5bfbc. Expanded leave/staffing/My Requests suite: a0c9b7d142decec39d255b7154261b4ae2ae89ff.
+- Master snapshot and resource agency guards: 9a229fc40fcb038b1d03c2b3b838e62c7204d9a5. Planning test: 2a7b13eeef31af451b2c3a13b513d88dd2618879; first run used an incorrect overnight fixture; corrected run passed 18 assertions. Coverage gate still rejects activation.
+- Locked 5 uncertified legacy transfer RPCs: b191494e51876e0e19371bccd0becfb7f0ac277d. Verified no anon or authenticated execute access to these 5 functions. This is a staging safety decision; release/pickup approval policy and eligibility remain unresolved; no data deleted.
+- Dashboard demo roles, counts, requests and simulated equipment/security/timesheet entry points disabled: 41336768a9fbfb0957bd28d5cf9381985b6b4fea. Legacy demo assets retained in repository; no browser demo data erased. Policy preview retired, protected library preserved: 3e97fbafbacbba512ea1f9a24e7a11d828ff2b44. Legacy roster and leave render hooks no longer render demo data. Directory attendance/timesheet/personnel edit controls disabled: e95796f6d2f6a0ab1036c8790b4d782652ba88ad.
+- Protected read clearing and stale-response checks: policy 3ae28feb, requests b135b5e, profiles 82b7ad1, directory e63570f, leave 42b9204. Six mock/runtime and static UI regressions plus syntax checks added: 119186b, 21c5b55. GitHub CI 47414146149 succeeded on a0c9b7d; staging preview dpl_Acv59EQYaRBEnbZwZEggfPZ4cepi READY for exact same SHA. No production deployment.
+- Current security catalog: 65/65 ordinary tables RLS; 0 anonymous executable security-definer functions; public authenticated security-definer count decreased from 49 to 44. All remaining public privileged endpoints had a direct assurance guard or delegated guard on initial source scan (time_entry_board delegates to work_hours_report); this is not a full per-endpoint authorization certification. Leaked-password protection warning remains. RLS without direct policies is deliberate for RPC-only tables; do not grant direct access to silence advisors.
+- Policy library empty/agency-isolation tests passed, but no protected acknowledgment mutation was found. Equipment issuance remains an incomplete browser prototype, disabled from operational navigation. My Requests verified leave state and owner filtering, but newer coverage/time-entry integration and browser verification remain. Do not call any of those whole requirements complete.
+- Independent remaining work: real RPC workflow and concurrency tests for transfers/coverage eligibility while locked; all remaining privileged endpoint scopes, admin lifecycle/private contacts and policy library populated access tests; complete protected equipment and policy acknowledgment implementation only against existing approved requirements; full desktop/mobile browser smoke and signed JWT tests; employee/supervisor/admin documentation; review backup, encryption and actual hosted Auth settings. Official roster, rotation, approval policy and launch authorization are external blockers. No operational launch certification is inferred from test counts.
+
+Status counts: {"BLOCKED — EXTERNAL ACCESS REQUIRED":8,"IMPLEMENTED — TESTING REQUIRED":34,"BLOCKED — USER ASSISTANCE REQUIRED":27,"COMPLETE AND VERIFIED":11,"IN PROGRESS":6,"NOT STARTED":1}. Implemented status and technical verification are separate; implementation estimate is complete + implemented/testing required, not operational readiness.
