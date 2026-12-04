@@ -117,7 +117,7 @@ function details(id){
 function mount(){
  const original=navigate;const module=$("module");if(!module)return;
  module.insertAdjacentHTML("afterend",'<section id="leaveRoot" class="lt-root" aria-label="Leave and Training"></section>');
- navigate=function(id){if(id==="leave"){original(id);$("module").classList.remove("active");$("leaveRoot").classList.add("active");$("title").textContent="Leave & Training";$("subtitle").textContent="Calendar, requests and approval workflow";shell()}else{$("leaveRoot").classList.remove("active");original(id)}};
+ navigate=function(id){if(id==="leave"){original(id);$("module").classList.remove("active");$("leaveRoot").classList.add("active");$("title").textContent="Leave & Training";$("subtitle").textContent="Protected leave and training";$("leaveRoot").replaceChildren()}else{$("leaveRoot").classList.remove("active");original(id)}};
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("ltDialog")&&!$("ltDialog").hidden)closeDialog()});
 }
 mount();
