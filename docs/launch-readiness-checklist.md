@@ -1,6 +1,6 @@
 # Original department-wide launch checklist — technical verification and operational certification
 
-December 4, 2026. Feature freeze. Staging only. Denominator: 87. COMPLETE AND VERIFIED means the named technical requirement has repeatable staging evidence within the explicitly stated scope; it does not certify actual employee login, a real roster, browser acceptance, or operational launch. Verified technical requirements: 11/87 (12.6%). Operational certification: 0/87 formally signed off. Do not activate any uncertified workflows.
+December 4, 2026. Feature freeze. Staging only. Denominator: 87. COMPLETE AND VERIFIED means the named technical requirement has repeatable staging evidence within the explicitly stated scope; it does not certify actual employee login, a real roster, browser acceptance, or operational launch. Verified technical requirements: 14/87 (16.1%). Operational certification: 0/87 formally signed off. Do not activate any uncertified workflows.
 
 ## 1. Authentication and Account Security
 
@@ -23,7 +23,7 @@ December 4, 2026. Feature freeze. Staging only. Denominator: 87. COMPLETE AND VE
 - BLOCKED — USER ASSISTANCE REQUIRED — Confirm supervisory relationships and chain of command.
 - BLOCKED — USER ASSISTANCE REQUIRED — Establish authorized website administrators.
 - BLOCKED — USER ASSISTANCE REQUIRED — Create and securely distribute employee accounts.
-- IMPLEMENTED — TESTING REQUIRED — Verify employee contact information access restrictions.
+- COMPLETE AND VERIFIED — Verify employee contact information access restrictions. **Technical scope:** Fictional self/peer/supervisor and Communications access tests; explicit operational reason, minimized disclosure and audit. Actual signed-session/device acceptance remains pending.
 
 ## 3. Permissions and Authorization
 
@@ -33,7 +33,7 @@ December 4, 2026. Feature freeze. Staging only. Denominator: 87. COMPLETE AND VE
 - IMPLEMENTED — TESTING REQUIRED — Verify unauthorized approval attempts are rejected.
 - IMPLEMENTED — TESTING REQUIRED — Verify employees cannot approve their own requests.
 - IMPLEMENTED — TESTING REQUIRED — Verify cross-agency access is denied.
-- IMPLEMENTED — TESTING REQUIRED — Verify restricted personnel information remains protected.
+- COMPLETE AND VERIFIED — Verify restricted personnel information remains protected. **Technical scope:** Fictional unauthorized read/edit denial, authorized supervisor edit, inactive-agency denial and prior agency-isolation tests; full signed-session and delegated-role acceptance still pending.
 
 ## 4. Patrol Scheduling and Staffing
 
@@ -115,7 +115,7 @@ December 4, 2026. Feature freeze. Staging only. Denominator: 87. COMPLETE AND VE
 - BLOCKED — USER ASSISTANCE REQUIRED — Obtain department IT and security approval.
 - BLOCKED — USER ASSISTANCE REQUIRED — Establish website usage and account management policies.
 - BLOCKED — USER ASSISTANCE REQUIRED — Designate technical support personnel.
-- IN PROGRESS — Prepare employee login instructions.
+- COMPLETE AND VERIFIED — Prepare employee login instructions. **Technical scope:** Staging employee and supervisor reference committed; not an approved operational distribution.
 - BLOCKED — USER ASSISTANCE REQUIRED — Conduct a limited patrol-shift pilot.
 - NOT STARTED — Correct issues discovered during the pilot.
 - BLOCKED — USER ASSISTANCE REQUIRED — Train supervisors on approval workflows.
@@ -143,4 +143,16 @@ December 4, 2026. Feature freeze. Staging only. Denominator: 87. COMPLETE AND VE
 - Policy library empty/agency-isolation tests passed, but no protected acknowledgment mutation was found. Equipment issuance remains an incomplete browser prototype, disabled from operational navigation. My Requests verified leave state and owner filtering, but newer coverage/time-entry integration and browser verification remain. Do not call any of those whole requirements complete.
 - Independent remaining work: real RPC workflow and concurrency tests for transfers/coverage eligibility while locked; all remaining privileged endpoint scopes, admin lifecycle/private contacts and policy library populated access tests; complete protected equipment and policy acknowledgment implementation only against existing approved requirements; full desktop/mobile browser smoke and signed JWT tests; employee/supervisor/admin documentation; review backup, encryption and actual hosted Auth settings. Official roster, rotation, approval policy and launch authorization are external blockers. No operational launch certification is inferred from test counts.
 
-Status counts: {"BLOCKED — EXTERNAL ACCESS REQUIRED":8,"IMPLEMENTED — TESTING REQUIRED":34,"BLOCKED — USER ASSISTANCE REQUIRED":27,"COMPLETE AND VERIFIED":11,"IN PROGRESS":6,"NOT STARTED":1}. Implemented status and technical verification are separate; implementation estimate is complete + implemented/testing required, not operational readiness.
+
+
+## Additional resource security, cleanup and regression evidence
+- Resource security migration f5ae47c84783068fbf86414aca3e16696de2a1fd; 22/22 rollback assertions in tests/staging-resource-security.sql (bea056a539572184fb57b115c16dbdc3b384cebd). Fictional policy assignment visibility, contact isolation, supervisor edit, dispatch reason/minimal disclosure/audit, admin and inactive-agency guards. Actual signed sessions, policy signing and real file acceptance are not certified.
+- Final distinct database assertion count: **139 passed** (61 auth/role + 6 correction + 11 calculation + 21 leave + 18 planning + 22 resources); 51 added since 88 baseline. Prior regression suites rerun successfully. One planning fixture initially failed and was corrected. Verified zero residual synthetic agencies.
+- Four staging migrations in this integration pass: fail_closed_leave_shift_decisions, master_snapshot_and_resource_agency_guards, lock_uncertified_legacy_transfer_routes, private_personnel_and_admin_fail_closed. No production writes or workflow activation.
+- Further demo retirement: f2f0b195, 93572c9c, 1361d2b6, 338a656e. Legacy files still exist; no historical record deletion. Admin UI cache invalidation: 23b3e254, fbfcfe83, 5def8e31.
+- Unit CI run 47415151928 job 145328770169: 92/92 tests passed, zero failures, syntax checks successful. Browser job 145328770877 initially failed installing pinned Playwright on Ubuntu 26.04, before executing browser assertions. Corrected runner to Ubuntu 24.04 in 3bf3de9f; rerun evidence pending at time of writing. Mocked browser tests are not real device or authenticated session tests.
+- Employee/supervisor staging reference: docs/staging-employee-supervisor-guide.md, ec77b645c27ac9960dc734bf16d36f461e47720b. Staging preview dpl_3cLfXyTVCzzF6xR1SLoyrCWYYsid READY for that exact commit. Preview is not operational acceptance.
+- Latest database advisor review: 65 RPC-only tables with RLS and no direct policies (INFO); 44 authenticated executable security-definer functions (WARN); 1 leaked-password protection warning. No anonymous privileged execution verified in catalog. Full per-endpoint and hosted security review still pending.
+- Remaining technical work: test protected coverage/transfer eligibility and concurrency without enabling operational routes; reconcile approved transfer policy; complete protected equipment and policy acknowledgment requirements; finish My Requests integration and report verification; assess remaining privileged RPC scopes and admin lifecycle; browser and signed-auth acceptance; backup/encryption verification. No completion claimed for these areas.
+
+Status counts: {"BLOCKED — EXTERNAL ACCESS REQUIRED":8,"IMPLEMENTED — TESTING REQUIRED":32,"BLOCKED — USER ASSISTANCE REQUIRED":27,"COMPLETE AND VERIFIED":14,"IN PROGRESS":5,"NOT STARTED":1}. Implemented status and technical verification are separate; implementation estimate is complete + implemented/testing required, not operational readiness.
