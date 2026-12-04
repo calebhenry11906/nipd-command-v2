@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/staffing-board-core.test.mjs tests/staffing-calculation-engine.test.mjs tests/coverage-request-core.test.mjs tests/staffing-staging-adapter.test.mjs tests/overtime-report-core.test.mjs tests/time-entry-core.test.mjs tests/patrol-draft-core.test.mjs tests/master-schedule-core.test.mjs tests/staging-real-auth.test.mjs tests/universal-auth.test.mjs
+      - run: node --test tests/staffing-board-core.test.mjs tests/staffing-calculation-engine.test.mjs tests/coverage-request-core.test.mjs tests/staffing-staging-adapter.test.mjs tests/overtime-report-core.test.mjs tests/time-entry-core.test.mjs tests/patrol-draft-core.test.mjs tests/master-schedule-core.test.mjs tests/staging-real-auth.test.mjs tests/universal-auth.test.mjs tests/staging-ui-safety.test.mjs
       - run: node --input-type=module --check < phase2c-roster.js
 
       - run: node --check coverage-request-interface.mjs
@@ -49,3 +49,7 @@ jobs:
 
       - run: node --check universal-auth-core.mjs
       - run: python3 -c 'import pathlib; s=pathlib.Path("leave-secure.html").read_text(); print(s.split("<script type=\"module\">",1)[1].split("</script>",1)[0])' | node --input-type=module --check
+
+      - run: |
+          for file in phase2b-leave.js phase3b-directory.js phase3b-profiles.js phase4-policy-library.js; do node --input-type=module --check < "$file" || exit 1; done
+          for file in my-requests-center.js policies-directives.js employee-directory.js shift-assignments.js leave-training.js; do node --check "$file" || exit 1; done
