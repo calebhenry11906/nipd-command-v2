@@ -1,0 +1,605 @@
+{
+  "captured": "2026-12-04",
+  "source": "Workforce Staging migration metadata only",
+  "status": "BLOCKED_NOT_A_REPLAY_PLAN",
+  "migration_count": 99,
+  "repository_sql_files": 20,
+  "filename_matches": 20,
+  "warning": "A filename match does not prove SQL equivalence. Historical migrations may mix schema, test seeds, and real personnel. No migration payloads copied. Production baseline not inspected. Do not replay this inventory.",
+  "entries": [
+    {
+      "version": "20261031184954",
+      "name": "staging_auth_foundation",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261031185007",
+      "name": "workforce_foundation",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261031185015",
+      "name": "workforce_transfer_functions",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261031185025",
+      "name": "workforce_read_api",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261031185033",
+      "name": "workforce_staffing_triggers",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261031185041",
+      "name": "workforce_detail_transfers",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261031185050",
+      "name": "workforce_leave",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261031185058",
+      "name": "workforce_coverage",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261031185107",
+      "name": "workforce_delivery",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261031185152",
+      "name": "staging_fictional_agencies",
+      "repository_file": null,
+      "classification": "EXCLUDE_OR_REVIEW_DATA_SEED"
+    },
+    {
+      "version": "20261031185721",
+      "name": "staging_fictional_enrollment",
+      "repository_file": null,
+      "classification": "EXCLUDE_OR_REVIEW_DATA_SEED"
+    },
+    {
+      "version": "20261031202728",
+      "name": "staging_six_demo_roles",
+      "repository_file": null,
+      "classification": "EXCLUDE_OR_REVIEW_DATA_SEED"
+    },
+    {
+      "version": "20261031203202",
+      "name": "staging_adjust_bravoshift_fixture",
+      "repository_file": null,
+      "classification": "EXCLUDE_OR_REVIEW_DATA_SEED"
+    },
+    {
+      "version": "20261031221623",
+      "name": "security_detail_auto_pickup",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261101035412",
+      "name": "email_retry_idempotency_window",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261101041921",
+      "name": "workforce_permissions_foundation_phase1",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261101042444",
+      "name": "workforce_permissions_enforcement_phase2",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261101042611",
+      "name": "workforce_permissions_enforcement_phase2_boards",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261101042819",
+      "name": "workforce_permissions_leave_denial_repair",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261101042953",
+      "name": "workforce_command_scope_phase2",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261101043435",
+      "name": "workforce_permission_dashboard_api",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261101044810",
+      "name": "phase2_sergeant_lieutenant_leave_authorization",
+      "repository_file": "sql/phase2_leave_rank_separation.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261103033743",
+      "name": "phase3b_website_admin_permissions_foundation",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261103034455",
+      "name": "designate_initial_website_admin_by_verified_email",
+      "repository_file": null,
+      "classification": "EXCLUDE_OR_REVIEW_DATA_SEED"
+    },
+    {
+      "version": "20261103044514",
+      "name": "phase3b_personnel_roster_fields",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261103044733",
+      "name": "phase3b_restricted_personnel_profiles",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261103044826",
+      "name": "phase3b_public_directory_safe_projection",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261103045041",
+      "name": "phase3b_private_profile_edit_capability",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261103045748",
+      "name": "phase3b_audit_denied_personnel_edits",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261103045818",
+      "name": "phase3b_move_privileged_personnel_logic_to_private_schema",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261103045943",
+      "name": "phase3b_supervisor_reconciliation_flags",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261103051804",
+      "name": "phase3b_authenticated_dashboard_identity",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261103053808",
+      "name": "phase4_policies_draft_secure_schema",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261103101719",
+      "name": "phase4_authorized_policy_library_read_endpoint",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261103102834",
+      "name": "phase5_my_requests_readonly_leave",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261103102854",
+      "name": "phase5_my_requests_existing_transfer_coverage_detail",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261103102939",
+      "name": "phase5_admin_scoped_system_overview",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261103221845",
+      "name": "phase6_bulk_account_invitation_batches",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261103221944",
+      "name": "phase6_privileged_atomic_invited_account_link",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261104011734",
+      "name": "bulk_account_explicit_technical_role_mapping",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261104011801",
+      "name": "bulk_link_respect_approved_technical_role",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261104015913",
+      "name": "phase6_civilian_role_catalog_and_minimal_permissions",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261104020544",
+      "name": "dispatch_contact_reason_gated_audited_read",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261104023048",
+      "name": "deployment_readiness_admin_only_staging_gate",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261104024618",
+      "name": "disable_claimed_initial_admin_bootstrap",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261104024848",
+      "name": "deny_disabled_staff_and_civilian_security_detail_or_shift_claims",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261104025240",
+      "name": "revoke_deprecated_detail_approval_rpc",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261105015746",
+      "name": "ftep_coordinator_fto_access_assignments_audit_staging",
+      "repository_file": null,
+      "classification": "RETIRED_MODULE_DEPENDENCY_REVIEW"
+    },
+    {
+      "version": "20261105020127",
+      "name": "ftep_end_trainee_assignment_audited",
+      "repository_file": null,
+      "classification": "RETIRED_MODULE_DEPENDENCY_REVIEW"
+    },
+    {
+      "version": "20261105020457",
+      "name": "ftep_reject_self_granted_fto_status",
+      "repository_file": null,
+      "classification": "RETIRED_MODULE_DEPENDENCY_REVIEW"
+    },
+    {
+      "version": "20261105022122",
+      "name": "ftep_two_named_trainees_and_verified_certification_eligibility",
+      "repository_file": null,
+      "classification": "EXCLUDE_OR_REVIEW_DATA_SEED"
+    },
+    {
+      "version": "20261105022145",
+      "name": "ftep_enforce_trainee_enrollment_and_fto_certification_in_assignments",
+      "repository_file": null,
+      "classification": "RETIRED_MODULE_DEPENDENCY_REVIEW"
+    },
+    {
+      "version": "20261105022220",
+      "name": "ftep_snapshot_separate_enrolled_trainees_and_verified_fto_candidates",
+      "repository_file": null,
+      "classification": "RETIRED_MODULE_DEPENDENCY_REVIEW"
+    },
+    {
+      "version": "20261105023513",
+      "name": "ftep_remove_certification_gate_and_use_sworn_fto_candidates",
+      "repository_file": null,
+      "classification": "RETIRED_MODULE_DEPENDENCY_REVIEW"
+    },
+    {
+      "version": "20261105032601",
+      "name": "ftep_versioned_seg_dor_tables_draft_submission_and_event_audit",
+      "repository_file": null,
+      "classification": "RETIRED_MODULE_DEPENDENCY_REVIEW"
+    },
+    {
+      "version": "20261105032717",
+      "name": "ftep_secure_assignment_scoped_dor_drafts_and_immutable_submissions",
+      "repository_file": null,
+      "classification": "RETIRED_MODULE_DEPENDENCY_REVIEW"
+    },
+    {
+      "version": "20261105032808",
+      "name": "ftep_secure_dor_history_and_program_per_category_progress",
+      "repository_file": null,
+      "classification": "RETIRED_MODULE_DEPENDENCY_REVIEW"
+    },
+    {
+      "version": "20261105190015",
+      "name": "ftep_dor_catalog_and_supervisor_append_only_reviews_20261105",
+      "repository_file": null,
+      "classification": "RETIRED_MODULE_DEPENDENCY_REVIEW"
+    },
+    {
+      "version": "20261105190952",
+      "name": "ftep_allow_append_only_supervisor_review_followups",
+      "repository_file": null,
+      "classification": "RETIRED_MODULE_DEPENDENCY_REVIEW"
+    },
+    {
+      "version": "20261106162728",
+      "name": "enforce_aal2_on_authenticated_workforce_functions",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261107032038",
+      "name": "require_unexpired_active_auth_session_for_workforce_rpc",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261112001825",
+      "name": "phase3_demo_roster_unit_management",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261112011749",
+      "name": "phase3_coverage_fail_closed",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261114145047",
+      "name": "add_department_email_and_private_roster_import_review",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261114150136",
+      "name": "add_private_roster_reconciliation_decisions",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261114161135",
+      "name": "create_private_nonactivating_employee_account_provisioning_plan",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261114183458",
+      "name": "admin_account_provisioning_review_rpc",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261115135059",
+      "name": "admin_account_two_actor_approval_staging",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261115135143",
+      "name": "admin_account_review_queue_view",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261115135335",
+      "name": "prevent_repeat_account_approvals",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261116211602",
+      "name": "harden_staging_account_review_independent_admin_preflight_v2",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261117174505",
+      "name": "add_safe_employee_lifecycle_readiness_fields",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261117181446",
+      "name": "staging_protected_account_lifecycle_two_actor_decisions",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261117181533",
+      "name": "flag_protected_website_admins_on_lifecycle_review",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261120135031",
+      "name": "staging_account_suspension_offboarding_execution_preflight",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261120135920",
+      "name": "add_fenced_demo_only_account_execution_backend",
+      "repository_file": null,
+      "classification": "EXCLUDE_OR_REVIEW_DATA_SEED"
+    },
+    {
+      "version": "20261120140259",
+      "name": "permit_fictional_lifecycle_decisions_only_with_disabled_pilot_toggle_lifecycle_decide",
+      "repository_file": null,
+      "classification": "EXCLUDE_OR_REVIEW_DATA_SEED"
+    },
+    {
+      "version": "20261120140305",
+      "name": "permit_fictional_lifecycle_decisions_only_with_disabled_pilot_toggle_lifecycle_request",
+      "repository_file": null,
+      "classification": "EXCLUDE_OR_REVIEW_DATA_SEED"
+    },
+    {
+      "version": "20261120140421",
+      "name": "require_independent_approver_as_lifecycle_executor",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261120144811",
+      "name": "central_protected_rpc_reject_disabled_workforce_members",
+      "repository_file": null,
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261201034623",
+      "name": "staffing_interval_diagnostics",
+      "repository_file": "sql/staffing_interval_diagnostics.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261201034834",
+      "name": "coverage_workflow_locked_foundation",
+      "repository_file": "sql/coverage_workflow_locked_foundation.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261201035032",
+      "name": "coverage_transaction_primitives",
+      "repository_file": "sql/coverage_transaction_primitives.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261201035155",
+      "name": "coverage_assignment_reconciliation_locked",
+      "repository_file": "sql/coverage_assignment_reconciliation_locked.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261201035339",
+      "name": "coverage_read_only_dashboard",
+      "repository_file": "sql/coverage_read_only_dashboard.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261201035712",
+      "name": "work_hour_reporting_foundation",
+      "repository_file": "sql/work_hour_reporting_foundation.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261201040019",
+      "name": "employee_time_entry_review",
+      "repository_file": "sql/employee_time_entry_review.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261201040044",
+      "name": "time_entry_schedule_reconciliation",
+      "repository_file": "sql/time_entry_schedule_reconciliation.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261201040326",
+      "name": "patrol_rotation_draft_generation",
+      "repository_file": "sql/patrol_rotation_draft_generation.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261201040414",
+      "name": "patrol_draft_options",
+      "repository_file": "sql/patrol_draft_options.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261201040845",
+      "name": "master_schedule_planning_certification_corrected",
+      "repository_file": "sql/master_schedule_planning_certification.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261201040950",
+      "name": "master_schedule_command_interface_reads",
+      "repository_file": "sql/master_schedule_command_interface_reads.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261201041430",
+      "name": "retire_legacy_ftep_api_access",
+      "repository_file": "sql/retire_legacy_ftep_api_access.sql",
+      "classification": "RETIRED_MODULE_DEPENDENCY_REVIEW"
+    },
+    {
+      "version": "20261201042016",
+      "name": "isolated_auth_fixture_agencies",
+      "repository_file": "sql/isolated_auth_fixture_agencies.sql",
+      "classification": "EXCLUDE_OR_REVIEW_DATA_SEED"
+    },
+    {
+      "version": "20261204192337",
+      "name": "time_entry_same_interval_correction",
+      "repository_file": "sql/time_entry_same_interval_correction.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261204195035",
+      "name": "fail_closed_leave_shift_decisions",
+      "repository_file": "sql/fail_closed_leave_shift_decisions.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261204195203",
+      "name": "master_snapshot_and_resource_agency_guards",
+      "repository_file": "sql/master_snapshot_and_resource_agency_guards.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261204195815",
+      "name": "lock_uncertified_legacy_transfer_routes",
+      "repository_file": "sql/lock_uncertified_legacy_transfer_routes.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261204200258",
+      "name": "private_personnel_and_admin_fail_closed",
+      "repository_file": "sql/private_personnel_and_admin_fail_closed.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    }
+  ]
+}
