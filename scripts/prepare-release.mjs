@@ -12,10 +12,10 @@ const PUBLIC_FILES=Object.freeze([
 "policies-directives.js","phase4-policy-library.js","daily-links.js","dashboard-identity.js","shift-assignments.js","leave-training.js","employee-directory.js","phase2b-leave.js","phase2c-roster.js","phase3b-directory.js","phase3b-profiles.js","phase3b-admin.js","request-list-renderer.js","admin-details-renderer.js","my-requests-center.js","admin-center.js","admin-access-gate.js","admin-bulk-import.js",
 "universal-auth-core.mjs","staffing-board-core.mjs","staffing-calculation-engine.mjs","staffing-staging-adapter.mjs","coverage-request-core.mjs","coverage-request-interface.mjs","overtime-report-core.mjs","overtime-report-interface.mjs","time-entry-core.mjs","time-entry-interface.mjs","patrol-draft-core.mjs","patrol-draft-interface.mjs","master-schedule-core.mjs","master-schedule-interface.mjs"]);
 const CLIENT_FILES=new Set(["leave-secure.html","phase4-policy-library.js","dashboard-identity.js","phase2b-leave.js","phase2c-roster.js","phase3b-directory.js","phase3b-profiles.js","phase3b-admin.js","admin-access-gate.js","admin-bulk-import.js"]);
-const URL="https://"+PROJECT+".supabase.co";
+const STAGING_URL="https://"+PROJECT+".supabase.co";
 export function validateConfig(config){
  if(config.target!=="staging")throw Error("Production packaging remains locked pending explicit release authorization");
- if(config.supabaseUrl!==URL)throw Error("Wrong database target");
+ if(config.supabaseUrl!==STAGING_URL)throw Error("Wrong database target");
  if(!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.publishableKey))throw Error("Only a publishable key is permitted");
  if(config.agencyId!==STAGING_AGENCY)throw Error("Wrong staging agency");
  return Object.freeze({...config});
@@ -28,7 +28,7 @@ export function prepareRelease({root=ROOT,out,target="staging"}={}){
  const login=readFileSync(resolve(root,"leave-secure.html"),"utf8");
  const match=login.match(/createClient\("https:\/\/qvnldjidqyuwglksdtlm\.supabase\.co","(sb_publishable_[A-Za-z0-9_-]+)"/);
  if(!match)throw Error("Staging login config changed; review source");
- const cfg=validateConfig({target,supabaseUrl:URL,publishableKey:match[1],agencyId:STAGING_AGENCY});
+ const cfg=validateConfig({target,supabaseUrl:STAGING_URL,publishableKey:match[1],agencyId:STAGING_AGENCY});
  const data=new Map();
  for(const name of PUBLIC_FILES){
   const source=readFileSync(resolve(root,name),"utf8");
@@ -36,11 +36,11 @@ export function prepareRelease({root=ROOT,out,target="staging"}={}){
   let s=source;
   if(CLIENT_FILES.has(name)){
    const importLine='import {RELEASE_CONFIG} from "./release-config.mjs";\n';
-   const pair=JSON.stringify(URL)+","+JSON.stringify(cfg.publishableKey);
+   const pair=JSON.stringify(STAGING_URL)+","+JSON.stringify(cfg.publishableKey);
    if(!s.includes(pair))throw Error("Client configuration drift: "+name);
    s=s.replaceAll(pair,"RELEASE_CONFIG.supabaseUrl,RELEASE_CONFIG.publishableKey");
    s=s.replaceAll(JSON.stringify(STAGING_AGENCY),"RELEASE_CONFIG.agencyId");
-   s=s.replaceAll(JSON.stringify(URL+"/functions/v1/nipd-bulk-accounts"),'RELEASE_CONFIG.supabaseUrl+"/functions/v1/nipd-bulk-accounts"');
+   s=s.replaceAll(JSON.stringify(STAGING_URL+"/functions/v1/nipd-bulk-accounts"),'RELEASE_CONFIG.supabaseUrl+"/functions/v1/nipd-bulk-accounts"');
    if(name.endsWith(".html"))s=s.replace('<script type="module">','<script type="module">\n'+importLine);
    else s=importLine+s;
   }
