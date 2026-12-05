@@ -4,7 +4,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const http=require("node:http");
 const {chromium}=require("playwright");
-const root=path.resolve(__dirname,"..");
+const root=path.resolve(process.env.NIPD_SMOKE_ROOT||path.resolve(__dirname,".."));
 const types={".html":"text/html",".js":"application/javascript",".mjs":"application/javascript",".css":"text/css",".png":"image/png",".jpg":"image/jpeg",".svg":"image/svg",".webp":"image/webp"};
 const server=http.createServer((req,res)=>{
  const name=new URL(req.url,"http://127.0.0.1").pathname;
