@@ -67,3 +67,7 @@ jobs:
           npm install --no-save --ignore-scripts playwright@1.56.1
           npx playwright install --with-deps chromium
       - run: node tests/staging-dashboard-browser.cjs
+      - name: Verify packaged staging candidate in mocked browser
+        run: |
+          node scripts/prepare-release.mjs staging "$RUNNER_TEMP/nipd-release-candidate"
+          NIPD_SMOKE_ROOT="$RUNNER_TEMP/nipd-release-candidate" node tests/staging-dashboard-browser.cjs
