@@ -6,11 +6,16 @@ umask 077
 die(){ printf '%s\n' "$*" >&2; exit 1; }
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 [[ $# -eq 1 ]] || die "Usage: bash scripts/capture-staging-schema.sh PRIVATE_EXISTING_DIRECTORY"
-[[ "${PGHOST:-}" == "db.qvnldjidqyuwglksdtlm.supabase.co" ]] || die "Refusing non-staging or implicit host"
+case "${PGHOST:-}" in
+ db.qvnldjidqyuwglksdtlm.supabase.co)
+  [[ "${PGUSER:-}" == postgres ]] || die "Wrong direct staging username" ;;
+ aws-0-us-east-2.pooler.supabase.com)
+  [[ "${PGUSER:-}" == postgres.qvnldjidqyuwglksdtlm ]] || die "Wrong session pooler staging username" ;;
+ *) die "Refusing non-staging or implicit host" ;;
+esac
 [[ "${PGDATABASE:-}" == postgres && "${PGPORT:-5432}" == 5432 ]] || die "Unexpected database or port"
 [[ -z "${PGHOSTADDR:-}" && -z "${PGSERVICE:-}" && -z "${PGSERVICEFILE:-}" ]] || die "Connection overrides are not allowed"
 [[ "${PGSSLMODE:-}" == verify-full ]] || die "Require PGSSLMODE=verify-full with trusted CA"
-[[ -n "${PGUSER:-}" ]] || die "Use an authorized database login"
 [[ -d "$1" ]] || die "Output parent must already exist"
 parent="$(cd -- "$1" && pwd -P)"
 [[ "$parent" != "$root" && "$parent/" != "$root/"* ]] || die "Never export schema into the Git checkout"
