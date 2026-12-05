@@ -1,0 +1,57 @@
+{
+  "source": "Workforce Staging",
+  "scope": "public and wf_secure catalog plus extension/default ACL metadata",
+  "status": "BASELINE_NOT_A_MIGRATION",
+  "fingerprints": [
+    {
+      "kind": "column",
+      "object_count": 573,
+      "digest": "7438b8f563655b1424ca236431dc8fcdb005f01e5b420f5f18255e9fa3e55bdb"
+    },
+    {
+      "kind": "constraint",
+      "object_count": 344,
+      "digest": "fafd93437c68b1f9229a5f8676a501339dc67235e95a64fbf6bfdc84e14f9be4"
+    },
+    {
+      "kind": "default_acl",
+      "object_count": 6,
+      "digest": "587d0d96de2a921513f3baee698cbe0c39a0ce2e3d0c6381fb5e1f032ac6ca19"
+    },
+    {
+      "kind": "extension",
+      "object_count": 5,
+      "digest": "7458bc2a69080d11edf9339ef2def0b5ba688d203c4e2412c5c28731756062fb"
+    },
+    {
+      "kind": "index",
+      "object_count": 115,
+      "digest": "052b6e3c1ae4bb7b5e65d7ff090f5596e167e44995d9143680e843f0a9bf9530"
+    },
+    {
+      "kind": "relation",
+      "object_count": 69,
+      "digest": "1f3edc8fd7eb5d483ad2ce573c0214f52b86db3c09b84bb0392f16c76e5c9b7a"
+    },
+    {
+      "kind": "routine",
+      "object_count": 121,
+      "digest": "12d861662ee36d65344995e1437bf3578e7c4917f23abe0782d190bcf95c16e7"
+    },
+    {
+      "kind": "schema",
+      "object_count": 2,
+      "digest": "eff1ceeb5e5abf7877cd6a09b50bccf038441e5807c292ad46f596af6cabe154"
+    },
+    {
+      "kind": "sequence",
+      "object_count": 4,
+      "digest": "fd5d079e5a508e1662b51df0f6c02d19df03bc500020074b68c9345fa38ba1f9"
+    },
+    {
+      "kind": "trigger",
+      "object_count": 10,
+      "digest": "ff602978a8983c15d22428612a5034bce83883d2531a832b7b7007149b0bb5f8"
+    }
+  ]
+}
