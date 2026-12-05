@@ -39,6 +39,7 @@ export function prepareRelease({root=ROOT,out,target="staging"}={}){
    const pair=JSON.stringify(STAGING_URL)+","+JSON.stringify(cfg.publishableKey);
    if(!s.includes(pair))throw Error("Client configuration drift: "+name);
    s=s.replaceAll(pair,"RELEASE_CONFIG.supabaseUrl,RELEASE_CONFIG.publishableKey");
+   s=s.replaceAll(JSON.stringify(cfg.publishableKey),"RELEASE_CONFIG.publishableKey");
    s=s.replaceAll(JSON.stringify(STAGING_AGENCY),"RELEASE_CONFIG.agencyId");
    s=s.replaceAll(JSON.stringify(STAGING_URL+"/functions/v1/nipd-bulk-accounts"),'RELEASE_CONFIG.supabaseUrl+"/functions/v1/nipd-bulk-accounts"');
    if(name.endsWith(".html"))s=s.replace('<script type="module">','<script type="module">\n'+importLine);
