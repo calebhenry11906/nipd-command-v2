@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/staffing-board-core.test.mjs tests/staffing-calculation-engine.test.mjs tests/coverage-request-core.test.mjs tests/staffing-staging-adapter.test.mjs tests/overtime-report-core.test.mjs tests/time-entry-core.test.mjs tests/patrol-draft-core.test.mjs tests/master-schedule-core.test.mjs tests/staging-real-auth.test.mjs tests/universal-auth.test.mjs tests/staging-ui-safety.test.mjs
+      - run: node --test tests/staffing-board-core.test.mjs tests/staffing-calculation-engine.test.mjs tests/coverage-request-core.test.mjs tests/staffing-staging-adapter.test.mjs tests/overtime-report-core.test.mjs tests/time-entry-core.test.mjs tests/patrol-draft-core.test.mjs tests/master-schedule-core.test.mjs tests/staging-real-auth.test.mjs tests/universal-auth.test.mjs tests/staging-ui-safety.test.mjs tests/release-preparation.test.mjs
       - run: node --input-type=module --check < phase2c-roster.js
 
       - run: node --check coverage-request-interface.mjs
