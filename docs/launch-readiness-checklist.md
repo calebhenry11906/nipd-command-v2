@@ -1,6 +1,6 @@
 # Original department-wide launch checklist — technical verification and operational certification
 
-December 6, 2026. Feature freeze. Staging only. Denominator: 87. COMPLETE AND VERIFIED means the named technical requirement has repeatable staging evidence within the explicitly stated scope; it does not certify actual employee login, a real roster, browser acceptance, or operational launch. Verified technical requirements: 14/87 (16.1%). Operational certification: 0/87 formally signed off. Do not activate any uncertified workflows.
+December 6, 2026. Feature freeze. Staging only. Denominator: 87. COMPLETE AND VERIFIED means the named technical requirement has repeatable staging evidence within the explicitly stated scope; it does not certify actual employee login, a real roster, browser acceptance, or operational launch. Verified technical requirements: 19/87 (21.8%). Operational certification: 0/87 formally signed off. Do not activate any uncertified workflows.
 
 ## 1. Authentication and Account Security
 
@@ -78,15 +78,15 @@ December 6, 2026. Feature freeze. Staging only. Denominator: 87. COMPLETE AND VE
 
 ## 8. Overtime and Time Management
 
-- IMPLEMENTED — TESTING REQUIRED — Verify regular patrol hours.
-- IMPLEMENTED — TESTING REQUIRED — Verify overtime and security detail hours.
-- IMPLEMENTED — TESTING REQUIRED — Verify hours worked for other divisions.
-- IMPLEMENTED — TESTING REQUIRED — Verify training and activated on-call hours.
+- COMPLETE AND VERIFIED — Verify regular patrol hours. **Technical scope:** Staging RPC integration verified scheduled patrol, approved partial leave, worked intervals, and union deduplication; actual operational records remain uncertified.
+- COMPLETE AND VERIFIED — Verify overtime and security detail hours. **Technical scope:** Staging RPC verified overtime ledger and assigned detail hours, distinction between actual and projected, and browser report presentation; detail transfer remains locked.
+- COMPLETE AND VERIFIED — Verify hours worked for other divisions. **Technical scope:** Fictional division-assignment worked ledger intervals included in actual/projected totals and printable category display.
+- COMPLETE AND VERIFIED — Verify training and activated on-call hours. **Technical scope:** Fictional worked training and activated-on-call ledger intervals included in totals and printable category display; actual on-call activation and timekeeping acceptance remain separate.
 - COMPLETE AND VERIFIED — Test employee time submissions and supervisory approvals. **Technical scope:** Rollback time-entry suite verified original submission and independent approval; signed-JWT acceptance pending.
 - COMPLETE AND VERIFIED — Test historical time corrections. **Technical scope:** Six rollback assertions including same-interval correction, duplicate prevention and ledger supersession.
 - COMPLETE AND VERIFIED — Verify 120-hour warnings within a two-week period. **Technical scope:** Staging work-hour metrics exact 120 without warning and over 120 with warning; report browser acceptance pending.
 - IMPLEMENTED — TESTING REQUIRED — Verify the 18-hour continuous-work restriction.
-- IMPLEMENTED — TESTING REQUIRED — Verify printable employee work-hour reports.
+- COMPLETE AND VERIFIED — Verify printable employee work-hour reports. **Technical scope:** Staging RPC report plus desktop/mobile-sized Chromium tests of selected employee print isolation, six categories, totals, non-payroll certification and cleanup; OS print dialog and physical printer acceptance pending.
 
 ## 9. Equipment, Policies and Employee Resources
 
@@ -190,3 +190,12 @@ Status counts: {"BLOCKED — EXTERNAL ACCESS REQUIRED":8,"IMPLEMENTED — TESTIN
 - Legacy staffing readiness endpoint previously returned agency-wide diagnostic counts to all active members; corrected to existing assigned-shift or department staffing scopes (d10661c4e16ab67a427015fc9dd4b721fb7579c1). Six rollback assertions passed (3aed9839c23f5d260e456be38fe8125564ed06a4), including officer empty view, assigned shift, non-patrol exclusion, command scope, cross-agency denial and lock flags. Existing planning, leave, equipment/policy and role isolation suites rerun successfully.
 - Cumulative distinct database assertions/scenarios: 269 (204 + 44 + 14 + 1 + 6). Simulated SQL claims, private candidate validations and catalog checks are not operational acceptance. Catalog: 68/68 RLS tables, zero anonymous privileged functions, zero candidate function grants to anon/authenticated/service_role, zero residual synthetic agencies and equipment requests. Advisors remain 44 authenticated definer WARN, one leaked-password WARN, 68 RLS-no-policy INFO.
 - Updated fingerprint e78eeb8decf36de6121726ff31d81e957ca3a845: 125 routines, 68 tables, 607 columns, 371 constraints, 121 indexes; updated migration inventory 622b6bd81cf4ca479cc819ef60753808f8099997: 105 recorded migrations, 26 mapped, 79 unmatched. Native export/restore pending. No production changes or operational activation. Original 87-item status counts unchanged (14 technically verified); no full equipment, policy, concurrency, notification, report or authentication certification inferred.
+
+## December 6 — work-hour reporting completion and request-tracker regression
+- Server-side work-hour report and warning acknowledgment require a 14-day America/Chicago midnight-to-midnight period (6fac242149d829b5bbd37a1f5f606536cb03a94e); revised role isolation fixture 0d2ace1a and future real signed-auth runner 540193f7 match calendar bounds. Existing 56-assertion role suite passed again. Native signed-auth runner not executed.
+- 12/12 rollback assertions in tests/staging-work-hours-integration.sql (001511e83b46890bd686ac74f69f3ff4fe0b6872): all six work categories, approved partial absence reconciliation, overlapping patrol interval union, worked versus projected totals, own/assigned shift scope, external agency denial, DST windows, invalid reporting/acknowledgment periods, activation lock. Distinct cumulative database assertions/scenarios 281 (269+12); no fictional records persisted.
+- Selected employee print isolation implemented 946df9c1 and wired 529e27df; print-only DOM clone excludes all unrelated dashboard content and interactive controls, includes six categories, totals, report dates, diagnostic label and generated timestamp, and cleans up immediately. Browser smoke 076b1739 verifies selected record isolation and missing-data print disable in desktop/mobile viewports; no physical printer or OS print dialog tested. Existing printable staffing/master reports unchanged.
+- Request tracker fails closed on malformed responses instead of false empty state (93c0e3e1); initial CI failed because old mock omitted required response fields; corrected fixture and added invalid-response regression 6323116b. Actual renderer search/status filtering browser checks 2cfd3e586e9cabb814d82fd0cb9473d3c9edf928. Prior SQL scope and time/coverage status tests support this read-only integration; equipment still unavailable, so My Requests whole requirement remains incomplete.
+- CI 47735565396 succeeded for 2cfd3e58: unit job 146354669026 recorded 102/102, zero failures; browser job 146354669343 passed print isolation, request filtering and dashboard locks on desktop/mobile for source and packaged candidate. Mocked browser tests do not establish real login or physical device acceptance.
+- Schema fingerprint b71810f6 and migration inventory f07b974a updated: 106 applied migrations, 27 mapped, 79 unmatched. Catalog verified zero residual synthetic agencies, zero unprotected tables, zero anonymous privileged functions. Native export/restore remains pending. No production changes or activation.
+- Five original work-hour requirements now technically verified within the stated scopes. Current counts: {"BLOCKED":35,"IMPLEMENTED":27,"COMPLETE AND VERIFIED":19,"IN PROGRESS":5,"NOT STARTED":1}. 19/87 technical verification (21.8%); operational certification remains 0/87. Implementation-or-verified count remains 46/87. Equipment authority/signature/issuance, policy file delivery/consent, legacy transfer policy, real Auth, official roster/rotation, native export/rehearsal and departmental approval remain unresolved. Other independently achievable work includes concurrency testing and per-RPC authorization review.
