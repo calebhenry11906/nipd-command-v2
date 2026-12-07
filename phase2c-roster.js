@@ -5,7 +5,7 @@ import {renderPatrolDraft} from "./patrol-draft-interface.mjs";
 import {timeEntryPayload} from "./time-entry-core.mjs";
 import {renderTimeEntry} from "./time-entry-interface.mjs";
 import {workBounds,workPayload} from "./overtime-report-core.mjs";
-import {renderOvertime} from "./overtime-report-interface.mjs";
+import {renderOvertime,printEmployeeReport} from "./overtime-report-interface.mjs";
 import {reportBounds,staffingPayload,coveragePayload,intervalLines} from "./staffing-staging-adapter.mjs";
 import {renderCoverage} from "./coverage-request-interface.mjs";
 import {SHIFTS,localDay,range,move,rosterFor,staffingStatus} from "./staffing-board-core.mjs";
@@ -51,7 +51,7 @@ let selected=localDay(),view="Monthly",shift="Alpha",records=null,authorized=fal
 function el(tag,value,cls){const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;return n}
 function button(label,action){const b=el("button",label);b.type="button";b.onclick=action;return b}
 function drawOvertime(){
- renderOvertime(panel,{data:overtime,day:otDay,selected:otEmployee,onSelect:id=>{otEmployee=id;draw()},onDay:d=>{otDay=d;refresh()},onAck:acknowledge,onPrint:()=>{if(!active||!overtime)return;document.body.classList.add("ot-print");try{window.print()}finally{document.body.classList.remove("ot-print")}}});if(otNotice)panel.append(el("p",otNotice,"sb-note"));renderTimeEntry(panel,{data:timeEntries,employees:overtime?.employees??[],notice:timeNotice,onSubmit:submitTime,onDecide:decideTime});
+ renderOvertime(panel,{data:overtime,day:otDay,selected:otEmployee,onSelect:id=>{otEmployee=id;draw()},onDay:d=>{otDay=d;refresh()},onAck:acknowledge,onPrint:report=>{if(!active||!overtime||document.hidden)return;printEmployeeReport(report)}});if(otNotice)panel.append(el("p",otNotice,"sb-note"));renderTimeEntry(panel,{data:timeEntries,employees:overtime?.employees??[],notice:timeNotice,onSubmit:submitTime,onDecide:decideTime});
 }
 function drawSchedule(){renderPatrolDraft(panel,{options:scheduleOptions,draft:scheduleDraft,notice:scheduleNotice,onCreate:createSchedule,onRead:readSchedule,onCall:setOnCall});renderMaster(panel,{options:masterOpts,data:masterData,history:masterEvents,notice:masterNotice,onCreate:createMaster,onRead:readMaster,onMember:editMaster,onTransition:transitionMaster,onPrint:()=>{if(!active||!masterData)return;document.body.classList.add("master-print");try{window.print()}finally{document.body.classList.remove("master-print")}}})}
 function draw(){
