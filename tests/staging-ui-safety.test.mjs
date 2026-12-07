@@ -35,7 +35,7 @@ function mock(){
 }
 test('request tracker accepts current response',async()=>{
  const m=mock();m.window.navigate('requests');await tick();
- assert.equal(m.responses.length,1);m.responses[0]({data:[{id:'a'}],error:null});await tick();
+ assert.equal(m.responses.length,1);m.responses[0]({data:[{id:'a',kind:'Vacation',source:'Leave & Training',status:'approved',created_at:'2026-12-01T06:00:00Z',updated_at:'2026-12-02T06:00:00Z'}],error:null});await tick();
  assert.equal(m.renders.length,1);
 });
 test('request tracker rejects response after navigation away',async()=>{
@@ -52,4 +52,10 @@ test('request tracker clears records when page becomes hidden',async()=>{
  const m=mock();m.window.navigate('requests');await tick();m.document.hidden=true;m.handlers.visibilitychange();
  m.responses[0]({data:[{id:'private'}],error:null});await tick();
  assert.equal(m.renders.length,0);assert.equal(m.panel.children.length,0);
+});
+
+test('request tracker rejects invalid response instead of displaying a false empty state',async()=>{
+ const m=mock();m.window.navigate('requests');await tick();
+ m.responses[0]({data:{unexpected:true},error:null});await tick();
+ assert.equal(m.renders.length,0);assert.match(m.panel.children[1].textContent,/could not be verified/);
 });
