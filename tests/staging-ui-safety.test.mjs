@@ -59,3 +59,39 @@ test('request tracker rejects invalid response instead of displaying a false emp
  m.responses[0]({data:{unexpected:true},error:null});await tick();
  assert.equal(m.renders.length,0);assert.match(m.panel.children[1].textContent,/could not be verified/);
 });
+function dashboardMock(){
+ class Element{
+  constructor(){this.children=[];this.textContent="";this.classList={contains:()=>true}}
+  append(...nodes){this.children.push(...nodes)}
+  replaceChildren(...nodes){this.children=nodes}
+ }
+ const nodes=Object.fromEntries(["dashboard","title","pendingCount","records"].map(k=>[k,new Element()]));
+ const events={},docEvents={},responses=[],timers=[];let signedIn=true,assurance="aal2",active=true,listener;
+ nodes.dashboard.classList.contains=()=>active;
+ const document={hidden:false,getElementById:k=>nodes[k],createElement:()=>new Element(),addEventListener:(k,f)=>{docEvents[k]=f}};
+ const db={auth:{getUser:async()=>({data:{user:signedIn?{id:"fictional"}:null},error:null}),mfa:{getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:assurance}})},onAuthStateChange:f=>{listener=f}},rpc:(name)=>new Promise(resolve=>responses.push({name,resolve}))};
+ const window={navigate:id=>{active=id==="dashboard"},addEventListener:(k,f)=>{events[k]=f}};
+ const body=source("dashboard-identity.js").slice(source("dashboard-identity.js").indexOf("let sequence="));
+ vm.runInNewContext(body,{document,db,agency:"fictional",window,setTimeout:f=>timers.push(f)});
+ return {nodes,window,document,docEvents,responses,timers,signOut:()=>{signedIn=false;listener()},setAssurance:v=>{assurance=v;listener()}};
+}
+const dashRecord=(id,status)=>({id,kind:"Fictional request "+id,source:"Leave & Training",status,updated_at:"2026-12-01T06:00:00Z"});
+test("dashboard displays only valid own request summary and clears immediately on signout",async()=>{
+ const m=dashboardMock();await tick();
+ assert.equal(m.responses.length,2);
+ m.responses.find(x=>x.name==="wf_dashboard_identity").resolve({data:{rank:"Officer",last_name:"Fictional"}});
+ m.responses.find(x=>x.name==="wf_my_requests_summary").resolve({data:[dashRecord("1","pending"),dashRecord("2","approved")]});
+ await tick();assert.equal(m.nodes.pendingCount.textContent,"1");assert.match(m.nodes.title.textContent,/Officer Fictional/);
+ assert.equal(m.nodes.records.children[1].children.length,2);
+ m.signOut();assert.equal(m.nodes.pendingCount.textContent,"—");assert.equal(m.nodes.title.textContent,"Department Dashboard");assert.equal(m.nodes.records.children.length,1);
+});
+test("dashboard discards late response after navigation",async()=>{
+ const m=dashboardMock();await tick();m.window.navigate("requests");
+ for(const r of m.responses)r.resolve({data:r.name==="wf_dashboard_identity"?{rank:"Officer",last_name:"Private"}:[dashRecord("1","pending")]});
+ await tick();assert.equal(m.nodes.pendingCount.textContent,"—");assert.equal(m.window.NIPD_DASHBOARD_TITLE,"Department Dashboard");
+});
+test("dashboard never reports malformed records as zero pending",async()=>{
+ const m=dashboardMock();await tick();
+ for(const r of m.responses)r.resolve({data:r.name==="wf_dashboard_identity"?{rank:"Officer",last_name:"Fictional"}:[{status:"pending"}]});
+ await tick();assert.equal(m.nodes.pendingCount.textContent,"—");
+});
