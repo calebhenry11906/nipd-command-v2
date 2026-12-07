@@ -47,6 +47,31 @@ async function run(){
   await open("requests");await page.locator("#nipdMyRequests").getByText(/Sign in through Workforce Staging/).waitFor();
   await open("dashboard");assert.equal(await page.locator("#nipdMyRequests").isHidden(),true);
   // Exercise the actual shipped report component with a fictional authorized RPC payload.
+  // Render real tracker component against fictional records matching the SQL integration contract.
+  const tracker=await page.evaluate(()=>{
+   const host=document.createElement("div");document.body.append(host);
+   const common={created_at:"2026-12-01T06:00:00Z",updated_at:"2026-12-02T06:00:00Z"};
+   try{
+    window.NIPD_RENDER_REQUEST_LIST(host,[
+     {...common,id:"leave",kind:"Vacation",source:"Leave & Training",status:"approved"},
+     {...common,id:"coverage",kind:"Coverage Volunteer (v2)",source:"Shift Assignment",status:"receiving"},
+     {...common,id:"time",kind:"Time Entry — training",source:"Shift Assignment",status:"superseded"},
+     {...common,id:"denied",kind:"Training",source:"Leave & Training",status:"denied"}
+    ]);
+    const all=host.innerText,search=host.querySelector("input");
+    search.value="coverage";search.dispatchEvent(new Event("input"));
+    const filtered=host.querySelector(".ops-list").innerText;
+    search.value="not present";search.dispatchEvent(new Event("input"));
+    return {all,filtered,empty:host.querySelector(".ops-list").innerText};
+   }finally{host.remove()}
+  });
+  assert.match(tracker.all,/Awaiting Receiving Supervisor/);
+  assert.match(tracker.all,/Superseded/);
+  assert.match(tracker.all,/Vacation.*Approved/);
+  assert.match(tracker.filtered,/Coverage Volunteer/);
+  assert.doesNotMatch(tracker.filtered,/Vacation|Superseded/);
+  assert.match(tracker.empty,/No matching requests/);
+  console.log("PASS "+label+" personal request status rendering and filtering");
   await page.emulateMedia({media:"print"});
   const printResult=await page.evaluate(async()=>{
    const {renderOvertime,printEmployeeReport}=await import("/overtime-report-interface.mjs");
