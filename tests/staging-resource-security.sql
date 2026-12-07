@@ -20,6 +20,10 @@ begin
  perform set_config('request.jwt.claims',jsonb_build_object('sub',o,'aal','aal2','exp',extract(epoch from now()+interval '1 hour')::bigint,'session_id',os,'role','authenticated')::text,true);
  r:=public.wf_policy_library(a);
  if jsonb_array_length(r)<>2 or not exists(select 1 from jsonb_array_elements(r) j where j->>'id'=policy1::text and j->>'acknowledgment_status'='assigned') then raise exception 'FAIL assigned library status';end if;passed:=passed+1;
+ update public.wf_personnel_directory set is_demo=true where id=op;
+ r:=public.wf_policy_library(a);
+ if jsonb_array_length(r)<>1 or r->0->>'id' is distinct from policy2::text then raise exception 'FAIL demo identity policy restriction';end if;passed:=passed+1;
+ update public.wf_personnel_directory set is_demo=false where id=op;
  r:=wf_secure.wf_personnel_private_read(a,op);
  if r->>'allowed' is distinct from 'true' or r->>'personal_phone' is distinct from '555-0100' then raise exception 'FAIL own contact';end if;passed:=passed+1;
  if (wf_secure.wf_personnel_private_read(a,xp)->>'allowed')::boolean is distinct from false then raise exception 'FAIL peer read';end if;passed:=passed+1;
@@ -49,7 +53,7 @@ begin
  begin perform public.wf_admin_set_website_admin(a,o,true,'Fictional test decision');raise exception using errcode='ZX002',message='FAIL inactive admin grant';exception when sqlstate '42501' then passed:=passed+1;end;
  begin perform public.wf_admin_set_personnel_edit(a,o,xp,true,'Fictional test decision',null);raise exception using errcode='ZX002',message='FAIL inactive delegation grant';exception when sqlstate '42501' then passed:=passed+1;end;
  begin perform wf_secure.wf_admin_system_overview(a);raise exception using errcode='ZX002',message='FAIL inactive admin overview';exception when sqlstate '42501' then passed:=passed+1;end;
- if passed<>22 then raise exception 'FAIL assertion count %',passed;end if;
+ if passed<>23 then raise exception 'FAIL assertion count %',passed;end if;
  raise exception using errcode='ZX001',message='Rollback all fictional resource fixtures';
  exception when sqlstate 'ZX001' then null;end;
  perform set_config('request.jwt.claims','{}',true);
