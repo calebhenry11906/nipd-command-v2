@@ -2,9 +2,9 @@
   "captured": "2026-12-06",
   "source": "Workforce Staging migration metadata only",
   "status": "BLOCKED_NOT_A_REPLAY_PLAN",
-  "migration_count": 106,
-  "repository_sql_files": 29,
-  "filename_matches": 27,
+  "migration_count": 110,
+  "repository_sql_files": 33,
+  "filename_matches": 31,
   "warning": "A filename match does not prove SQL equivalence. Historical migrations may mix schema, test seeds, and real personnel. No migration payloads copied. Production baseline not inspected. Do not replay this inventory.",
   "entries": [
     {
@@ -641,6 +641,30 @@
       "version": "20261207022331",
       "name": "work_hour_chicago_calendar_period_validation",
       "repository_file": "sql/work_hour_chicago_calendar_period_validation.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261207023054",
+      "name": "coverage_reconcile_work_intervals",
+      "repository_file": "sql/coverage_reconcile_work_intervals.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261207023145",
+      "name": "on_call_draft_planned_work_conflict",
+      "repository_file": "sql/on_call_draft_planned_work_conflict.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261207023301",
+      "name": "notification_delivery_explicit_result",
+      "repository_file": "sql/notification_delivery_explicit_result.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261207023536",
+      "name": "legacy_transfer_service_role_lock",
+      "repository_file": "sql/legacy_transfer_service_role_lock.sql",
       "classification": "REVIEW_SCHEMA_AND_DATA"
     }
   ]
