@@ -22,6 +22,18 @@ begin
  d:=public.wf_schedule_create_draft(a,'2027-01-04','2027-01-04','2027-01-18',true,true,true);
  if d is null then raise exception 'FAIL create draft';end if;passed:=passed+1;
  begin perform public.wf_schedule_set_on_call(a,d,'2027-01-04',o);raise exception using errcode='ZX002',message='FAIL prior overnight conflict';exception when sqlstate 'P0001' then passed:=passed+1;end;
+ insert into public.wf_absences(agency_id,user_id,kind,begins_at,ends_at,approved) values(a,o,'vacation','2027-01-05 12:00+00','2027-01-05 13:00+00',true);
+ begin perform public.wf_schedule_set_on_call(a,d,'2027-01-05',o);raise exception using errcode='ZX002',message='FAIL on-call vacation conflict';exception when sqlstate 'P0001' then passed:=passed+1;end;
+ delete from public.wf_absences where agency_id=a and user_id=o;
+ insert into public.wf_absences(agency_id,user_id,kind,begins_at,ends_at,approved) values(a,o,'training','2027-01-05 12:00+00','2027-01-05 13:00+00',true);
+ begin perform public.wf_schedule_set_on_call(a,d,'2027-01-05',o);raise exception using errcode='ZX002',message='FAIL on-call training conflict';exception when sqlstate 'P0001' then passed:=passed+1;end;
+ delete from public.wf_absences where agency_id=a and user_id=o;
+ insert into public.wf_details(agency_id,safe_description,begins_at,ends_at,assigned_user) values(a,'Fictional detail','2027-01-05 12:00+00','2027-01-05 13:00+00',o);
+ begin perform public.wf_schedule_set_on_call(a,d,'2027-01-05',o);raise exception using errcode='ZX002',message='FAIL on-call detail conflict';exception when sqlstate 'P0001' then passed:=passed+1;end;
+ delete from public.wf_details where agency_id=a;
+ insert into wf_secure.work_hour_entries(agency_id,employee_id,category,begins_at,ends_at,state,entered_by) values(a2,o,'division_assignment','2027-01-05 12:00+00','2027-01-05 13:00+00','planned',o);
+ begin perform public.wf_schedule_set_on_call(a,d,'2027-01-05',o);raise exception using errcode='ZX002',message='FAIL on-call other agency work';exception when sqlstate 'P0001' then passed:=passed+1;end;
+ delete from wf_secure.work_hour_entries where agency_id=a2 and employee_id=o;
  perform public.wf_schedule_set_on_call(a,d,'2027-01-05',o);
  perform public.wf_schedule_set_on_call(a,d,'2027-01-05',o);
  if (select count(*) from wf_secure.patrol_draft_on_call where draft_id=d and work_date='2027-01-05')<>1 then raise exception 'FAIL duplicate on-call';end if;passed:=passed+1;
@@ -36,7 +48,7 @@ begin
  begin perform public.wf_master_schedule_transition(a,v,'publish','Fictional changed snapshot');raise exception using errcode='ZX002',message='FAIL changed snapshot publication';exception when sqlstate 'P0001' then passed:=passed+1;end;
  if exists(select 1 from wf_secure.master_schedule_publications where version_id=v) then raise exception 'FAIL publication persisted';end if;passed:=passed+1;
  begin perform wf_secure.coverage_require_certified(a);raise exception using errcode='ZX002',message='FAIL coverage remains locked';exception when sqlstate '42501' then passed:=passed+1;end;
- if passed<>18 then raise exception 'FAIL assertion count %',passed;end if;
+ if passed<>22 then raise exception 'FAIL assertion count %',passed;end if;
  raise exception using errcode='ZX001',message='Rollback fictional planning records';
  exception when sqlstate 'ZX001' then null;end;
  perform set_config('request.jwt.claims','{}',true);
