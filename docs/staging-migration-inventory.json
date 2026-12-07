@@ -2,9 +2,9 @@
   "captured": "2026-12-06",
   "source": "Workforce Staging migration metadata only",
   "status": "BLOCKED_NOT_A_REPLAY_PLAN",
-  "migration_count": 102,
-  "repository_sql_files": 25,
-  "filename_matches": 23,
+  "migration_count": 105,
+  "repository_sql_files": 28,
+  "filename_matches": 26,
   "warning": "A filename match does not prove SQL equivalence. Historical migrations may mix schema, test seeds, and real personnel. No migration payloads copied. Production baseline not inspected. Do not replay this inventory.",
   "entries": [
     {
@@ -617,6 +617,24 @@
       "version": "20261207015603",
       "name": "account_preflight_recheck_admin_authority",
       "repository_file": "sql/account_preflight_recheck_admin_authority.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261207021059",
+      "name": "equipment_private_issuance_validation",
+      "repository_file": "sql/equipment_private_issuance_validation.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261207021131",
+      "name": "policy_library_exclude_demo_assignment",
+      "repository_file": "sql/policy_library_exclude_demo_assignment.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261207021220",
+      "name": "staffing_readiness_match_authorized_scope",
+      "repository_file": "sql/staffing_readiness_match_authorized_scope.sql",
       "classification": "REVIEW_SCHEMA_AND_DATA"
     }
   ]
