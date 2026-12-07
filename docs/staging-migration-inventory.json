@@ -2,9 +2,9 @@
   "captured": "2026-12-06",
   "source": "Workforce Staging migration metadata only",
   "status": "BLOCKED_NOT_A_REPLAY_PLAN",
-  "migration_count": 105,
-  "repository_sql_files": 28,
-  "filename_matches": 26,
+  "migration_count": 106,
+  "repository_sql_files": 29,
+  "filename_matches": 27,
   "warning": "A filename match does not prove SQL equivalence. Historical migrations may mix schema, test seeds, and real personnel. No migration payloads copied. Production baseline not inspected. Do not replay this inventory.",
   "entries": [
     {
@@ -635,6 +635,12 @@
       "version": "20261207021220",
       "name": "staffing_readiness_match_authorized_scope",
       "repository_file": "sql/staffing_readiness_match_authorized_scope.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261207022331",
+      "name": "work_hour_chicago_calendar_period_validation",
+      "repository_file": "sql/work_hour_chicago_calendar_period_validation.sql",
       "classification": "REVIEW_SCHEMA_AND_DATA"
     }
   ]
