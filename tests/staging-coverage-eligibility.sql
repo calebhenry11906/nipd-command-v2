@@ -1,6 +1,6 @@
 -- Rollback-only coverage eligibility tests; never enable or call operational finalization.
 do $test$
-declare a uuid:=gen_random_uuid(); u uuid:=gen_random_uuid(); sg uuid:=gen_random_uuid(); lt uuid:=gen_random_uuid(); sh uuid; opp uuid; vol uuid; b timestamptz:=now()+interval '30 days'; e timestamptz:=b+interval '12 hours'; r jsonb; passed int:=0;
+declare a uuid:=gen_random_uuid(); u uuid:=gen_random_uuid(); sg uuid:=gen_random_uuid(); lt uuid:=gen_random_uuid(); sh uuid; adjacent uuid; a2 uuid:=gen_random_uuid(); opp uuid; vol uuid; b timestamptz:=now()+interval '30 days'; e timestamptz:=b+interval '12 hours'; r jsonb; passed int:=0;
 begin
  begin
  insert into public.wf_agencies(id,name,active) values(a,'Synthetic coverage eligibility',true);
@@ -30,9 +30,24 @@ begin
  if (r->>'blocked')::boolean is distinct from false then raise exception 'FAIL exact 18';end if;passed:=passed+1;
  update wf_secure.work_hour_entries set begins_at=b-interval '6 hours 1 minute' where agency_id=a;
  begin perform wf_secure.coverage_validate_assignment(vol);raise exception using errcode='ZX002',message='FAIL above 18';exception when sqlstate 'P0001' then passed:=passed+1;end;
+ delete from wf_secure.work_hour_entries where agency_id=a and employee_id=u;
+ insert into public.wf_shifts(agency_id,shift_name,begins_at,ends_at) values(a,'Alpha',b-interval '8 hours',b) returning id into adjacent;
+ insert into public.wf_shift_assignments(agency_id,shift_id,user_id) values(a,adjacent,u);
+ begin perform wf_secure.coverage_validate_assignment(vol);raise exception using errcode='ZX002',message='FAIL adjacent patrol over 18';exception when sqlstate 'P0001' then passed:=passed+1;end;
+ insert into public.wf_absences(agency_id,user_id,kind,begins_at,ends_at,approved) values(a,u,'vacation',b-interval '8 hours',b-interval '6 hours',true);
+ r:=wf_secure.coverage_validate_assignment(vol);
+ if (r->>'continuous_hours')::numeric is distinct from 18 then raise exception 'FAIL reconciled exact 18';end if;passed:=passed+1;
+ insert into public.wf_agencies(id,name,active) values(a2,'Synthetic other coverage agency',true);
+ insert into public.wf_members(agency_id,user_id,rank,division,shift_name,enabled) values(a2,u,'Officer','Patrol','Alpha',true);
+ insert into wf_secure.work_hour_entries(agency_id,employee_id,category,begins_at,ends_at,state,entered_by) values(a2,u,'activated_on_call',e,e+interval '1 minute','planned',u);
+ begin perform wf_secure.coverage_validate_assignment(vol);raise exception using errcode='ZX002',message='FAIL cross agency adjacent work';exception when sqlstate 'P0001' then passed:=passed+1;end;
+ delete from wf_secure.work_hour_entries where agency_id=a2 and employee_id=u;
+ update public.wf_agencies set active=false where id=a;
+ begin perform wf_secure.coverage_validate_assignment(vol);raise exception using errcode='ZX002',message='FAIL inactive target agency';exception when sqlstate 'P0001' then passed:=passed+1;end;
+ update public.wf_agencies set active=true where id=a;
  begin perform wf_secure.coverage_require_certified(a);raise exception using errcode='ZX002',message='FAIL certification lock';exception when insufficient_privilege then passed:=passed+1;end;
  if exists(select 1 from wf_secure.coverage_confirmed_assignments where agency_id=a) then raise exception 'FAIL unexpected confirmed assignment';end if;passed:=passed+1;
- if passed<>9 then raise exception 'FAIL assertion count %',passed;end if;
+ if passed<>13 then raise exception 'FAIL assertion count %',passed;end if;
  raise exception using errcode='ZX001',message='Rollback fictional coverage fixtures';
  exception when sqlstate 'ZX001' then null;end;
 end $test$;
