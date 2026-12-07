@@ -46,6 +46,39 @@ async function run(){
   await open("directory");await page.locator("#phase3bDirectory").getByText(/Sign in through the NIPD secure login/).waitFor();
   await open("requests");await page.locator("#nipdMyRequests").getByText(/Sign in through Workforce Staging/).waitFor();
   await open("dashboard");assert.equal(await page.locator("#nipdMyRequests").isHidden(),true);
+  // Exercise the actual shipped report component with a fictional authorized RPC payload.
+  await page.emulateMedia({media:"print"});
+  const printResult=await page.evaluate(async()=>{
+   const {renderOvertime,printEmployeeReport}=await import("/overtime-report-interface.mjs");
+   const host=document.createElement("div");document.body.append(host);
+   const other=document.createElement("div");other.textContent="Fictional private unrelated record";document.body.append(other);
+   const baseMetrics={worked_hours:19,projected_hours:23,continuous_hours:8,warning:false,blocked:false,categories:{patrol:8,overtime:2,security_detail:4,activated_on_call:1,training:3,division_assignment:5}};
+   const data={authoritative:false,activation_locked:true,start:"2026-12-01T06:00:00Z",end:"2026-12-15T06:00:00Z",employees:[{employee_id:"first",employee:"Fictional first officer",rank:"Officer",metrics:baseMetrics,acknowledgments:[]},{employee_id:"second",employee:"Fictional second officer",rank:"Officer",metrics:baseMetrics,acknowledgments:[]}]};
+   let captured=null,selected="first";
+   const originalPrint=window.print;
+   const draw=()=>{host.replaceChildren();renderOvertime(host,{data,day:"2026-12-01",selected,onSelect:id=>{selected=id;draw()},onDay:()=>{},onAck:()=>{},onPrint:printEmployeeReport})};
+   try{
+    draw();
+    const pick=host.querySelector("select");pick.value="second";pick.dispatchEvent(new Event("change"));
+    window.print=()=>{const clone=document.getElementById("workHoursPrintCopy");captured={text:clone.innerText,otherHidden:getComputedStyle(other).display==="none",reportVisible:getComputedStyle(clone).display==="block",controls:clone.querySelectorAll("button,input,select,textarea").length}};
+    host.querySelector("button").click();
+    const cleaned=!document.getElementById("workHoursPrintCopy")&&!document.body.classList.contains("work-hours-print");
+    host.replaceChildren();renderOvertime(host,{data:null,day:"2026-12-01",selected:"",onSelect:()=>{},onDay:()=>{},onAck:()=>{},onPrint:printEmployeeReport});
+    return {...captured,cleaned,emptyDisabled:host.querySelector("button").disabled};
+   }finally{window.print=originalPrint;host.remove();other.remove()}
+  });
+  assert.equal(printResult.otherHidden,true);
+  assert.equal(printResult.reportVisible,true);
+  assert.equal(printResult.controls,0);
+  assert.equal(printResult.cleaned,true);
+  assert.equal(printResult.emptyDisabled,true);
+  assert.match(printResult.text,/Fictional second officer/);
+  assert.doesNotMatch(printResult.text,/Fictional first officer|Fictional private unrelated record/);
+  assert.match(printResult.text,/Recorded actual: 19.00 h.*Projected: 23.00 h/);
+  assert.match(printResult.text,/Not payroll certified/);
+  for(const label of ["Regular patrol","Overtime","Security details","Activated on-call","Training","Additional division"])assert.ok(printResult.text.includes(label),label);
+  await page.emulateMedia({media:"screen"});
+  console.log("PASS "+label+" selected employee print isolation and all six work categories");
   assert.deepEqual(errors,[],label+" runtime errors");
   console.log("PASS "+label+" dashboard navigation and unauthenticated module locks");
   await ctx.close();
