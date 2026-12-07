@@ -14,9 +14,9 @@ begin
  claims:=jsonb_build_object('sub',u,'aal','aal2','exp',extract(epoch from now()+interval '1 hour')::bigint,'session_id',s,'role','authenticated');
  perform set_config('request.jwt.claims',claims::text,true);
  perform wf_secure.wf_require_aal2();passed:=passed+1;
- result:=public.wf_work_hours_report(a,now(),now()+interval '336 hours');
+ result:=public.wf_work_hours_report(a,((now() at time zone 'America/Chicago')::date::timestamp at time zone 'America/Chicago'),(((now() at time zone 'America/Chicago')::date+14)::timestamp at time zone 'America/Chicago'));
  if not exists(select 1 from jsonb_array_elements(result->'employees') e where e->>'employee_id'=u::text) then raise exception 'FAIL own report %',r;end if;passed:=passed+1;
- begin perform public.wf_work_hours_report(b,now(),now()+interval '336 hours');raise exception 'FAIL cross agency %',r;exception when insufficient_privilege then passed:=passed+1;end;
+ begin perform public.wf_work_hours_report(b,((now() at time zone 'America/Chicago')::date::timestamp at time zone 'America/Chicago'),(((now() at time zone 'America/Chicago')::date+14)::timestamp at time zone 'America/Chicago'));raise exception 'FAIL cross agency %',r;exception when insufficient_privilege then passed:=passed+1;end;
  if r in ('Captain','Chief') then perform public.wf_master_schedule_options(a);passed:=passed+1;
  else begin perform public.wf_master_schedule_options(a);raise exception 'FAIL command access %',r;exception when insufficient_privilege then passed:=passed+1;end;end if;
  begin perform public.wf_master_schedule_options(b);raise exception 'FAIL external command %',r;exception when insufficient_privilege then passed:=passed+1;end;
