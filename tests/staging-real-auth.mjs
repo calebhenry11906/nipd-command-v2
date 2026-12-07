@@ -1,3 +1,5 @@
+import {workBounds} from "../overtime-report-core.mjs";
+import {localDay,addDays} from "../staffing-board-core.mjs";
 // Real Auth integration; only dedicated fictional accounts in isolated staging agencies.
 import {createHmac} from "node:crypto";
 import {pathToFileURL} from "node:url";
@@ -25,7 +27,7 @@ function ok(r){return r.status>=200&&r.status<300}
 function check(condition,label){if(!condition)throw Error(label);console.log("PASS "+label)}
 export async function run(env=process.env){
  const f=config(env),rpc=(token,name,args)=>request(f.key,"/rest/v1/rpc/"+name,token,args);
- const bounds={p_start:new Date(Date.now()-86400000).toISOString(),p_end:new Date(Date.now()+13*86400000).toISOString()};
+ const bounds=workBounds(addDays(localDay(),-1));
  const report=(token,agency)=>rpc(token,"wf_work_hours_report",{p_agency:agency,...bounds});
  const sessions=new Map();
  try{
