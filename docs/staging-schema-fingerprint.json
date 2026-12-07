@@ -5,13 +5,13 @@
   "fingerprints": [
     {
       "kind": "column",
-      "object_count": 573,
-      "digest": "7438b8f563655b1424ca236431dc8fcdb005f01e5b420f5f18255e9fa3e55bdb"
+      "object_count": 607,
+      "digest": "f8ce64aeb22056b3a73fc1fc87749bb6f794f470b55375203dbc968eca2dfb32"
     },
     {
       "kind": "constraint",
-      "object_count": 344,
-      "digest": "fafd93437c68b1f9229a5f8676a501339dc67235e95a64fbf6bfdc84e14f9be4"
+      "object_count": 371,
+      "digest": "138fdb7ae4a86d67cc63c001ca9ed09508cc94749a57f4ce97e6fb560885ef45"
     },
     {
       "kind": "default_acl",
@@ -25,18 +25,18 @@
     },
     {
       "kind": "index",
-      "object_count": 115,
-      "digest": "052b6e3c1ae4bb7b5e65d7ff090f5596e167e44995d9143680e843f0a9bf9530"
+      "object_count": 121,
+      "digest": "1af6c18c7f2db6057c62e546e84154f86606169166934234c24e27ced4927e22"
     },
     {
       "kind": "relation",
-      "object_count": 69,
-      "digest": "1f3edc8fd7eb5d483ad2ce573c0214f52b86db3c09b84bb0392f16c76e5c9b7a"
+      "object_count": 72,
+      "digest": "79af2d0ace2da7e6d241dfd4a5b13f14f1f7d2c263db1c62879a7c320f14ed38"
     },
     {
       "kind": "routine",
-      "object_count": 121,
-      "digest": "12d861662ee36d65344995e1437bf3578e7c4917f23abe0782d190bcf95c16e7"
+      "object_count": 124,
+      "digest": "ca9aefba0bfc975fca9a2f22ad3da161110a31ff31f72e6993a24b2dad5e3a49"
     },
     {
       "kind": "schema",
