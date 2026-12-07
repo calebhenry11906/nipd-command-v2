@@ -1,10 +1,10 @@
 {
-  "captured": "2026-12-04",
+  "captured": "2026-12-06",
   "source": "Workforce Staging migration metadata only",
   "status": "BLOCKED_NOT_A_REPLAY_PLAN",
-  "migration_count": 99,
-  "repository_sql_files": 20,
-  "filename_matches": 20,
+  "migration_count": 102,
+  "repository_sql_files": 25,
+  "filename_matches": 23,
   "warning": "A filename match does not prove SQL equivalence. Historical migrations may mix schema, test seeds, and real personnel. No migration payloads copied. Production baseline not inspected. Do not replay this inventory.",
   "entries": [
     {
@@ -599,6 +599,24 @@
       "version": "20261204200258",
       "name": "private_personnel_and_admin_fail_closed",
       "repository_file": "sql/private_personnel_and_admin_fail_closed.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261207015236",
+      "name": "equipment_policy_private_candidates",
+      "repository_file": "sql/equipment_policy_private_candidates.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261207015418",
+      "name": "coverage_impacted_windows_and_request_tracking",
+      "repository_file": "sql/coverage_impacted_windows_and_request_tracking.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261207015603",
+      "name": "account_preflight_recheck_admin_authority",
+      "repository_file": "sql/account_preflight_recheck_admin_authority.sql",
       "classification": "REVIEW_SCHEMA_AND_DATA"
     }
   ]
