@@ -23,7 +23,10 @@ async function refresh(){
   const result=await db.rpc("wf_policy_library",{p_agency:agency});
   if(ticket!==stamp||!box.isConnected||!active()||document.hidden)return;
   if(result.error){msg.textContent="Policy access could not be verified for this account.";return}
-  const items=Array.isArray(result.data)?result.data:[];
+  const items=result.data;
+  if(!Array.isArray(items)||!items.every(p=>p&&["id","number","title","version"].every(k=>typeof p[k]==="string"&&p[k].length>0)&&typeof p.acknowledgment_required==="boolean"&&[null,"assigned","completed"].includes(p.acknowledgment_status))){
+   msg.textContent="Policy records could not be verified for this account.";return;
+  }
   if(!items.length){msg.textContent="No official policies have been published for your account yet.";return}
   msg.textContent=items.length+" authorized published policy version(s). Actual PDF viewing will be enabled after secure delivery is approved.";
   const list=safe("div",undefined,"pol-protected-list");
