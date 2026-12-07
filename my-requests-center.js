@@ -24,8 +24,8 @@ async function render(){
   if(authError||!user){msg.textContent="Sign in through Workforce Staging to view your own requests.";return}
   const {data,error}=await client.rpc("wf_my_requests_summary",{p_agency:window.NIPD_SECURE_AGENCY});
   if(!current())return;
-  if(error){msg.textContent="Request records could not be verified.";return}
-  window.NIPD_RENDER_REQUEST_LIST?.(panel,Array.isArray(data)?data:[]);
+  if(error||!Array.isArray(data)||!data.every(x=>x&&["id","kind","source","status"].every(k=>typeof x[k]==="string"&&x[k].length>0)&&Number.isFinite(Date.parse(x.created_at))&&Number.isFinite(Date.parse(x.updated_at)))||typeof window.NIPD_RENDER_REQUEST_LIST!=="function"){msg.textContent="Request records could not be verified.";return}
+  window.NIPD_RENDER_REQUEST_LIST(panel,data);
  }catch(_){if(current())msg.textContent="Unable to retrieve requests."}
 }
 const previous=window.navigate;
