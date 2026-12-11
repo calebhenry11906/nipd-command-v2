@@ -1,10 +1,10 @@
 {
-  "captured": "2026-12-06",
+  "captured": "2026-12-11",
   "source": "Workforce Staging migration metadata only",
   "status": "BLOCKED_NOT_A_REPLAY_PLAN",
-  "migration_count": 110,
-  "repository_sql_files": 33,
-  "filename_matches": 31,
+  "migration_count": 111,
+  "repository_sql_files": 34,
+  "filename_matches": 32,
   "warning": "A filename match does not prove SQL equivalence. Historical migrations may mix schema, test seeds, and real personnel. No migration payloads copied. Production baseline not inspected. Do not replay this inventory.",
   "entries": [
     {
@@ -665,6 +665,12 @@
       "version": "20261207023536",
       "name": "legacy_transfer_service_role_lock",
       "repository_file": "sql/legacy_transfer_service_role_lock.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261211061538",
+      "name": "court_subpoena_private_candidate",
+      "repository_file": "sql/court_subpoena_private_candidate.sql",
       "classification": "REVIEW_SCHEMA_AND_DATA"
     }
   ]
