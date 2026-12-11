@@ -45,7 +45,17 @@ async function run(){
   await open("security");await page.locator("#moduleInfo").getByText(/remain unavailable/).waitFor();
   await open("court");await page.locator("#moduleInfo").getByText(/Do not enter real court records/).waitFor();
   await page.locator("#moduleCards").getByText("Department Court Calendar",{exact:true}).waitFor();
-  assert.equal(await page.locator("#moduleCards button,#moduleCards input").count(),0);
+  await page.locator('[data-court-tab="entry"]').click();
+  assert.equal(await page.getByLabel("Case number",{exact:true}).isDisabled(),true);
+  assert.equal(await page.getByRole("button",{name:"Submit Subpoena",exact:true}).isDisabled(),true);
+  await page.locator('[data-court-tab="calendar"]').click();
+  await page.getByRole("columnheader",{name:"Case number",exact:true}).waitFor();
+  assert.equal(await page.getByRole("button",{name:"Print Court Schedule",exact:true}).isDisabled(),true);
+  await page.locator('[data-court-tab="mine"]').click();
+  assert.equal(await page.getByRole("button",{name:"Sign and Acknowledge",exact:true}).isDisabled(),true);
+  await page.locator('[data-court-tab="reminders"]').click();
+  await page.locator("#moduleCards").getByText("24 hours before court",{exact:true}).waitFor();
+  assert.equal(await page.locator("#moduleCards input:not(:disabled),#moduleCards select:not(:disabled)").count(),0);
   await open("directory");await page.locator("#phase3bDirectory").getByText(/Sign in through the NIPD secure login/).waitFor();
   await open("requests");await page.locator("#nipdMyRequests").getByText(/Sign in through Workforce Staging/).waitFor();
   await open("dashboard");assert.equal(await page.locator("#nipdMyRequests").isHidden(),true);
