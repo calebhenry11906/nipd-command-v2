@@ -43,6 +43,9 @@ async function run(){
   assert.doesNotMatch(await page.locator("#nipdPolicies").innerText(),/Policy 418|Field Training Program/);
   await open("equipment");await page.locator("#moduleInfo").getByText(/No requests can be submitted here/).waitFor();
   await open("security");await page.locator("#moduleInfo").getByText(/remain unavailable/).waitFor();
+  await open("court");await page.locator("#moduleInfo").getByText(/Do not enter real court records/).waitFor();
+  await page.locator("#moduleCards").getByText("Department Court Calendar",{exact:true}).waitFor();
+  assert.equal(await page.locator("#moduleCards button,#moduleCards input").count(),0);
   await open("directory");await page.locator("#phase3bDirectory").getByText(/Sign in through the NIPD secure login/).waitFor();
   await open("requests");await page.locator("#nipdMyRequests").getByText(/Sign in through Workforce Staging/).waitFor();
   await open("dashboard");assert.equal(await page.locator("#nipdMyRequests").isHidden(),true);
