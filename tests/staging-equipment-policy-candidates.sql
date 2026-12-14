@@ -1,6 +1,6 @@
 -- Private invoker candidate tests, simulated claims, all fixtures rolled back.
 DO $test$
-DECLARE a uuid:=gen_random_uuid(); a2 uuid:=gen_random_uuid(); o uuid:=gen_random_uuid(); s uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); m uuid:=gen_random_uuid(); os uuid:=gen_random_uuid(); ss uuid:=gen_random_uuid(); cs uuid:=gen_random_uuid(); ms uuid:=gen_random_uuid(); person uuid:=gen_random_uuid(); doc uuid:=gen_random_uuid(); ver uuid:=gen_random_uuid(); req uuid:=gen_random_uuid(); eq uuid; eq2 uuid; rec uuid; passed int:=0;
+DECLARE a uuid:=gen_random_uuid(); a2 uuid:=gen_random_uuid(); o uuid:=gen_random_uuid(); s uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); m uuid:=gen_random_uuid(); os uuid:=gen_random_uuid(); ss uuid:=gen_random_uuid(); cs uuid:=gen_random_uuid(); ms uuid:=gen_random_uuid(); person uuid:=gen_random_uuid(); doc uuid:=gen_random_uuid(); ver uuid:=gen_random_uuid(); req uuid:=gen_random_uuid(); eq uuid; eq2 uuid; submitted uuid; nonce uuid:=gen_random_uuid(); rec uuid; passed int:=0;
 BEGIN
  BEGIN
  INSERT INTO public.wf_agencies(id,name,active) VALUES(a,'Synthetic equipment policy',true),(a2,'Synthetic equipment policy external',true);
@@ -15,6 +15,16 @@ BEGIN
  INSERT INTO public.wf_policy_versions(id,policy_id,version_label,status,document_storage_path,document_sha256,published_at,approved_by,requires_acknowledgment) VALUES(ver,doc,'1','published','fictional/not-a-file.pdf',repeat('a',64),now(),c,true);
  INSERT INTO public.wf_policy_acknowledgment_requirements(id,agency_id,version_id,employee_id,status) VALUES(req,a,ver,person,'assigned');
  perform set_config('request.jwt.claims',jsonb_build_object('sub',o,'aal','aal2','exp',extract(epoch from now()+interval '1 hour')::bigint,'session_id',os,'role','authenticated')::text,true);
+ begin perform wf_secure.equipment_submit_candidate(a,nonce,'New Equipment','Fictional belt',1,'Fictional request details','Fictional officer','Fictional consent',true);raise exception using errcode='ZX002',message='FAIL route absent';exception when insufficient_privilege then passed:=passed+1;end;
+ insert into wf_secure.equipment_candidate_routes(agency_id,employee_id,supervisor_id,commander_id,maintenance_id) values(a,o,s,c,m);
+ begin perform wf_secure.equipment_submit_candidate(a,nonce,'New Equipment','Fictional belt',1,'Fictional request details','Fictional officer','Fictional consent',false);raise exception using errcode='ZX002',message='FAIL absent consent';exception when sqlstate '22023' then passed:=passed+1;end;
+ submitted:=wf_secure.equipment_submit_candidate(a,nonce,'New Equipment','Fictional belt',1,'Fictional request details','Fictional officer','Fictional consent',true);
+ if not exists(select 1 from wf_secure.equipment_requests e join wf_secure.equipment_submission_receipts z on z.request_id=e.id where e.id=submitted and e.employee_id=o and e.state='supervisor' and e.signed_at=z.signed_at and e.signature_sha256=encode(sha256(convert_to(z.snapshot::text,'UTF8')),'hex')) then raise exception 'FAIL signature snapshot';end if;passed:=passed+1;
+ begin perform wf_secure.equipment_submit_candidate(a,nonce,'New Equipment','Fictional belt',1,'Fictional request details','Fictional officer','Fictional consent',true);raise exception using errcode='ZX002',message='FAIL duplicate submission';exception when unique_violation then passed:=passed+1;end;
+ if (select count(*) from wf_secure.equipment_requests where agency_id=a)<>3 then raise exception 'FAIL duplicate orphan';end if;passed:=passed+1;
+ update public.staff_access set enabled=false where user_id=m;
+ begin perform wf_secure.equipment_submit_candidate(a,gen_random_uuid(),'New Equipment','Fictional belt',1,'Fictional request details','Fictional officer','Fictional consent',true);raise exception using errcode='ZX002',message='FAIL disabled reviewer';exception when insufficient_privilege then passed:=passed+1;end;
+ update public.staff_access set enabled=true where user_id=m;
  begin perform wf_secure.equipment_review_candidate(a,eq,1,'approve','Fictional self review');raise exception using errcode='ZX002',message='FAIL self approval';exception when sqlstate '42501' then passed:=passed+1;end;
  begin perform wf_secure.policy_receipt_candidate(a,req,repeat('b',64),'Fictional consent','test-only');raise exception using errcode='ZX002',message='FAIL wrong hash';exception when sqlstate '42501' then passed:=passed+1;end;
  begin perform wf_secure.policy_receipt_candidate(a,req,repeat('a',64),null,'test-only');raise exception using errcode='ZX002',message='FAIL missing consent';exception when sqlstate '22023' then passed:=passed+1;end;
@@ -42,7 +52,7 @@ BEGIN
  begin perform wf_secure.policy_receipt_candidate(a,req,repeat('a',64),'Fictional consent','test-only');raise exception using errcode='ZX002',message='FAIL duplicate receipt';exception when sqlstate '42501' then passed:=passed+1;end;
  IF NOT EXISTS(SELECT 1 FROM public.wf_audit WHERE agency_id=a AND target_id=req AND actor_id=o AND action='policy_receipt_candidate') THEN RAISE EXCEPTION 'FAIL receipt audit';END IF;passed:=passed+1;
  IF EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='wf_secure' AND p.proname IN ('equipment_next_stage','equipment_review_candidate','policy_receipt_candidate') AND (has_function_privilege('anon',p.oid,'execute') OR has_function_privilege('authenticated',p.oid,'execute') OR has_function_privilege('service_role',p.oid,'execute'))) THEN RAISE EXCEPTION 'FAIL function exposure'; END IF;passed:=passed+1;
- IF passed<>21 THEN RAISE EXCEPTION 'FAIL count %',passed;END IF;
+ IF passed<>27 THEN RAISE EXCEPTION 'FAIL count %',passed;END IF;
  RAISE EXCEPTION USING ERRCODE='ZX001',MESSAGE='Rollback fixtures';
  EXCEPTION WHEN SQLSTATE 'ZX001' THEN NULL; END;
  PERFORM set_config('request.jwt.claims','{}',true);
