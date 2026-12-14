@@ -49,7 +49,8 @@ async function run(){
   assert.equal(await page.getByLabel("Case number",{exact:true}).isDisabled(),true);
   assert.equal(await page.getByRole("button",{name:"Submit Subpoena",exact:true}).isDisabled(),true);
   await page.locator('[data-court-tab="calendar"]').click();
-  await page.getByRole("columnheader",{name:"Case number",exact:true}).waitFor();
+  try{await page.locator("#moduleCards .court-table th").filter({hasText:"Case number"}).waitFor({timeout:5000});}catch(e){throw new Error("Court table did not render; page errors: "+JSON.stringify(errors)+"; module: "+await page.locator("#moduleCards").innerText(),{cause:e})}
+  assert.equal(await page.locator("#moduleCards .court-table th").filter({hasText:"Case number"}).getAttribute("scope"),"col");
   assert.equal(await page.getByRole("button",{name:"Print Court Schedule",exact:true}).isDisabled(),true);
   await page.locator('[data-court-tab="changes"]').click();
   assert.equal(await page.getByRole("button",{name:"Record Change",exact:true}).isDisabled(),true);
