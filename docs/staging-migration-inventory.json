@@ -1,10 +1,10 @@
 {
-  "captured": "2026-12-11",
+  "captured": "2026-12-14",
   "source": "Workforce Staging migration metadata only",
   "status": "BLOCKED_NOT_A_REPLAY_PLAN",
-  "migration_count": 111,
-  "repository_sql_files": 34,
-  "filename_matches": 32,
+  "migration_count": 116,
+  "repository_sql_files": 39,
+  "filename_matches": 37,
   "warning": "A filename match does not prove SQL equivalence. Historical migrations may mix schema, test seeds, and real personnel. No migration payloads copied. Production baseline not inspected. Do not replay this inventory.",
   "entries": [
     {
@@ -671,6 +671,36 @@
       "version": "20261211061538",
       "name": "court_subpoena_private_candidate",
       "repository_file": "sql/court_subpoena_private_candidate.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261214072248",
+      "name": "court_private_lifecycle_and_reminder_intents",
+      "repository_file": "sql/court_private_lifecycle_and_reminder_intents.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261214072402",
+      "name": "private_court_read_models_policy_integrity",
+      "repository_file": "sql/private_court_read_models_policy_integrity.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261214072457",
+      "name": "equipment_private_submission_candidate",
+      "repository_file": "sql/equipment_private_submission_candidate.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261214072613",
+      "name": "detail_pickup_private_preflight",
+      "repository_file": "sql/detail_pickup_private_preflight.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261214072819",
+      "name": "coverage_recheck_releasing_authority_lock_order",
+      "repository_file": "sql/coverage_recheck_releasing_authority_lock_order.sql",
       "classification": "REVIEW_SCHEMA_AND_DATA"
     }
   ]
