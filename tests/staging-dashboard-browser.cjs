@@ -51,6 +51,32 @@ async function run(){
   await page.locator('[data-court-tab="calendar"]').click();
   await page.getByRole("columnheader",{name:"Case number",exact:true}).waitFor();
   assert.equal(await page.getByRole("button",{name:"Print Court Schedule",exact:true}).isDisabled(),true);
+  await page.locator('[data-court-tab="changes"]').click();
+  assert.equal(await page.getByRole("button",{name:"Record Change",exact:true}).isDisabled(),true);
+  assert.equal(await page.getByLabel("Reason for change",{exact:true}).isDisabled(),true);
+  const courtResult=await page.evaluate(()=>{
+   const host=document.createElement("div");document.body.append(host);
+   const row={officer:"Fictional officer A",case_number:"TEST-COURT-01",court_type:"district",status:"scheduled",signed_at:null,hearing_at:"2027-01-05T05:30:00Z"};
+   const rows=[{...row,id:"first"},{...row,id:"second",officer:"Fictional officer B",case_number:"TEST-COURT-02",court_type:"city",hearing_at:"2027-01-05T15:00:00Z"},{...row,id:"third",case_number:"TEST-CANCELLED",status:"cancelled",hearing_at:"2027-01-04T20:00:00Z"}];
+   try{
+    renderCourtSection(host,rows);host.querySelector('[data-court-tab="calendar"]').click();
+    const date=host.querySelector('input[type="date"]');date.value="2027-01-04";date.dispatchEvent(new Event("change"));
+    const text=()=>host.querySelector("tbody").innerText;
+    const daily=text();
+    const view=host.querySelectorAll("select")[1];view.value="Weekly";view.dispatchEvent(new Event("change"));const weekly=text();
+    view.value="Monthly";view.dispatchEvent(new Event("change"));const monthly=text();
+    const court=host.querySelectorAll("select")[0];court.value="City Court";court.dispatchEvent(new Event("change"));const city=text();
+    court.value="All Courts";court.dispatchEvent(new Event("change"));const search=host.querySelector('input[type="search"]');search.value="test-court-01";search.dispatchEvent(new Event("input"));const filtered=text();
+    search.value="";search.dispatchEvent(new Event("input"));const history=host.querySelector('input[type="checkbox"]');history.checked=true;history.dispatchEvent(new Event("change"));const historical=text();
+    return {daily,weekly,monthly,city,filtered,historical,invalid:courtCalendarRows([{id:"bad"}],"2027-01-04","Daily","All Courts","",false)===null};
+   }finally{host.remove()}
+  });
+  assert.match(courtResult.daily,/TEST-COURT-01/);assert.doesNotMatch(courtResult.daily,/TEST-COURT-02|TEST-CANCELLED/);
+  assert.match(courtResult.weekly,/TEST-COURT-02/);assert.match(courtResult.monthly,/TEST-COURT-02/);
+  assert.match(courtResult.city,/TEST-COURT-02/);assert.doesNotMatch(courtResult.city,/TEST-COURT-01/);
+  assert.match(courtResult.filtered,/TEST-COURT-01/);assert.doesNotMatch(courtResult.filtered,/TEST-COURT-02/);
+  assert.match(courtResult.historical,/TEST-CANCELLED/);assert.equal(courtResult.invalid,true);
+  console.log("PASS "+label+" court calendar date ranges, filters, history and lock");
   await page.locator('[data-court-tab="mine"]').click();
   assert.equal(await page.getByRole("button",{name:"Sign and Acknowledge",exact:true}).isDisabled(),true);
   await page.locator('[data-court-tab="reminders"]').click();
