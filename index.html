@@ -59,7 +59,21 @@ for(const m of modules){$("sideNav").append(button(m,false));$("mobileNav").appe
 function showNotice(msg){$("notice").textContent=msg;$("notice").classList.add("active")}
 
 // Court workflow interface — locked until certified backend and access are enabled.
-function renderCourtSection(host){
+// Calendar renderer accepts only validated rows from a future certified adapter.
+function courtCalendarRows(rows,day,view,court,search,history){
+ if(!Array.isArray(rows)||!rows.every(r=>r&&["id","officer","case_number","court_type","hearing_at","status"].every(k=>typeof r[k]==="string"&&r[k].length>0)&&["city","district"].includes(r.court_type)&&["scheduled","cancelled","rescheduled"].includes(r.status)&&Number.isFinite(Date.parse(r.hearing_at))&&(r.signed_at===null||typeof r.signed_at==="string"&&Number.isFinite(Date.parse(r.signed_at)))))return null;
+ const localDay=value=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(value)).filter(p=>["year","month","day"].includes(p.type)).reduce((o,p)=>({...o,[p.type]:p.value}),{});
+ const isoLocal=value=>{const p=localDay(value);return p.year+"-"+p.month+"-"+p.day};
+ const base=new Date(day+"T12:00:00Z");
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(+base)||base.toISOString().slice(0,10)!==day||!["Daily","Weekly","Monthly"].includes(view)||!["All Courts","District Court","City Court"].includes(court))return null;
+ const from=new Date(base),to=new Date(base);
+ if(view==="Weekly"){from.setUTCDate(from.getUTCDate()-((from.getUTCDay()+6)%7));to.setTime(+from);to.setUTCDate(to.getUTCDate()+7)}
+ else if(view==="Monthly"){from.setUTCDate(1);to.setTime(+from);to.setUTCMonth(to.getUTCMonth()+1)}
+ else to.setUTCDate(to.getUTCDate()+1);
+ const lo=from.toISOString().slice(0,10),hi=to.toISOString().slice(0,10),q=String(search||"").trim().toLowerCase();
+ return rows.filter(r=>{const d=isoLocal(r.hearing_at);return d>=lo&&d<hi&&(history||r.status==="scheduled")&&(court==="All Courts"||r.court_type===court.split(" ")[0].toLowerCase())&&(!q||r.officer.toLowerCase().includes(q)||r.case_number.toLowerCase().includes(q))}).sort((a,b)=>Date.parse(a.hearing_at)-Date.parse(b.hearing_at)||a.id.localeCompare(b.id));
+}
+function renderCourtSection(host,calendarRows=null){
  const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
  const tabs=make("div","","court-tabs");tabs.setAttribute("role","group");tabs.setAttribute("aria-label","Court subpoena sections");
  const content=make("div","","court-content");
@@ -90,21 +104,42 @@ function renderCourtSection(host){
   }else if(id==="calendar"){
    content.append(make("h3","Department Court Calendar"),make("p","Restricted to designated Records and command personnel. No department records are exposed in this staging preview."));
    const filters=make("div","","court-fields");
-   field(filters,"Court","select","",["All Courts","District Court","City Court"]);
-   field(filters,"Officer or case number","input","search");
-   field(filters,"View","select","",["Daily","Weekly","Monthly"]);
+   const court=field(filters,"Court","select","",["All Courts","District Court","City Court"]);
+   const search=field(filters,"Officer or case number","input","search");
+   const view=field(filters,"View","select","",["Daily","Weekly","Monthly"]);
+   const day=field(filters,"Calendar date","input","date");
+   const history=field(filters,"Include cancelled and rescheduled appearances","input","checkbox");
+   const nowParts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+   const part=t=>nowParts.find(p=>p.type===t).value;
+   day.value=part("year")+"-"+part("month")+"-"+part("day");
    content.append(filters);
    const table=make("table","","court-table");const head=make("thead");const row=make("tr");
-   for(const title of ["Officer","Case number","Court","Date / time","Acknowledgment"])row.append(make("th",title));
-   head.append(row);const body=make("tbody");const empty=make("tr");const cell=make("td","Calendar unavailable until authorized access is certified.");cell.colSpan=5;empty.append(cell);body.append(empty);table.append(head,body);
+   for(const title of ["Officer","Case number","Court","Date / time","Acknowledgment","Appearance status"])row.append(make("th",title));
+   head.append(row);const body=make("tbody");table.append(head,body);
    const scroll=make("div","","court-table-wrap");scroll.append(table);content.append(scroll);action(content,"Print Court Schedule");
+   const draw=()=>{
+    const records=courtCalendarRows(calendarRows,day.value,view.value,court.value,search.value,history.checked);
+    body.replaceChildren();
+    if(!records||!records.length){const empty=make("tr");const cell=make("td",records?"No matching appearances.":"Calendar unavailable until authorized access is certified.");cell.colSpan=6;empty.append(cell);body.append(empty);return}
+    const fmt=new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",dateStyle:"medium",timeStyle:"short"});
+    for(const r of records){const tr=make("tr");for(const value of [r.officer,r.case_number,r.court_type==="district"?"District Court":"City Court",fmt.format(new Date(r.hearing_at)),r.signed_at?"Signed "+fmt.format(new Date(r.signed_at)):"Unsigned",r.status])tr.append(make("td",value));body.append(tr)}
+   };
+   if(courtCalendarRows(calendarRows,day.value,view.value,court.value,"",false)!==null){for(const control of [court,search,view,day,history]){control.disabled=false;control.addEventListener("change",draw)}search.addEventListener("input",draw)}
+   draw();
+  }else if(id==="changes"){
+   content.append(make("h3","Changes & History"),make("p","Original signed receipts are retained. A changed hearing requires a new acknowledgment; obsolete reminder intents are cancelled."));
+   const form=make("div","","court-fields");
+   field(form,"Existing appearance","select","",["Select authorized appearance"]);
+   field(form,"Change type","select","",["Reschedule","Cancel"]);
+   field(form,"New hearing date","input","date");field(form,"New hearing time (Central Time)","input","time");field(form,"Reason for change");
+   content.append(form);action(content,"Record Change");
   }else{
    content.append(make("h3","Electronic Receipt & Reminders"),make("p","Proposed reminder schedule; no notification delivery is active."));
    const list=make("ul");for(const label of ["Upon entry — acknowledgment request","7 days before court","3 days before court","24 hours before court","2 hours before court"])list.append(make("li",label));content.append(list);
    content.append(make("p","Rescheduled or cancelled appearances must invalidate obsolete reminders and preserve receipt history. Receipt acknowledgment is not a certification of legal service."));
   }
  };
- for(const [id,label] of [["mine","My Subpoenas"],["entry","Records Entry"],["calendar","Department Court Calendar"],["reminders","Electronic Receipt & Reminders"]]){
+ for(const [id,label] of [["mine","My Subpoenas"],["entry","Records Entry"],["calendar","Department Court Calendar"],["changes","Changes & History"],["reminders","Electronic Receipt & Reminders"]]){
   const b=make("button",label);b.type="button";b.dataset.courtTab=id;b.onclick=()=>render(id);tabs.append(b);
  }
  const panel=make("section","","court-panel");panel.append(tabs,content);host.append(panel);render("mine");
