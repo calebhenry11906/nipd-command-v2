@@ -114,7 +114,8 @@ function renderCourtSection(host,calendarRows=null){
    day.value=part("year")+"-"+part("month")+"-"+part("day");
    content.append(filters);
    const table=make("table","","court-table");const head=make("thead");const row=make("tr");
-   for(const title of ["Officer","Case number","Court","Date / time","Acknowledgment","Appearance status"])row.append(make("th",title));
+   table.setAttribute("aria-label","Court appearance schedule");
+   for(const title of ["Officer","Case number","Court","Date / time","Acknowledgment","Appearance status"]){const th=make("th",title);th.scope="col";th.setAttribute("role","columnheader");row.append(th)}
    head.append(row);const body=make("tbody");table.append(head,body);
    const scroll=make("div","","court-table-wrap");scroll.append(table);content.append(scroll);action(content,"Print Court Schedule");
    const draw=()=>{
