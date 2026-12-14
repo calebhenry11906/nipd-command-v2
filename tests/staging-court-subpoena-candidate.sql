@@ -1,6 +1,6 @@
 -- Owner-only rollback harness: fictional data and simulated claims, no external sends.
 DO $test$
-DECLARE a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); o uuid:=gen_random_uuid(); peer uuid:=gen_random_uuid(); other uuid:=gen_random_uuid(); cs uuid:=gen_random_uuid(); os uuid:=gen_random_uuid(); ps uuid:=gen_random_uuid(); r uuid; r2 uuid; h timestamptz:=now()+interval '10 days'; t timestamptz; j jsonb; n int:=0;
+DECLARE a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); o uuid:=gen_random_uuid(); peer uuid:=gen_random_uuid(); other uuid:=gen_random_uuid(); cs uuid:=gen_random_uuid(); os uuid:=gen_random_uuid(); ps uuid:=gen_random_uuid(); r uuid; r2 uuid; replacement uuid; h timestamptz:=now()+interval '10 days'; t timestamptz; j jsonb; n int:=0;
 BEGIN
  BEGIN
  INSERT INTO public.wf_agencies(id,name,active) VALUES(a,'Synthetic court fixture',true),(b,'Synthetic court other agency',true);
@@ -31,9 +31,29 @@ BEGIN
  BEGIN PERFORM wf_secure.court_acknowledge_candidate(a,r,'Fictional officer',true);RAISE EXCEPTION USING ERRCODE='ZX002',MESSAGE='FAIL duplicate receipt';EXCEPTION WHEN unique_violation THEN n:=n+1;END;
  IF NOT EXISTS(SELECT 1 FROM public.wf_audit WHERE agency_id=a AND actor_id=o AND target_id=r AND action='court_receipt_candidate') THEN RAISE EXCEPTION 'FAIL audit';END IF;n:=n+1;
  IF (SELECT count(*) FROM wf_secure.court_reminder_preview(h,now()))<>4 OR (SELECT count(*) FROM wf_secure.court_reminder_preview(h,h-interval '1 hour'))<>0 THEN RAISE EXCEPTION 'FAIL reminder preview';END IF;n:=n+1;
+ IF (SELECT count(*) FROM wf_secure.court_reminder_intents WHERE subpoena_id=r AND cancelled_at IS NULL)<>5 THEN RAISE EXCEPTION 'FAIL initial reminder plan';END IF;n:=n+1;
+ PERFORM wf_secure.court_plan_candidate(r);
+ IF (SELECT count(*) FROM wf_secure.court_reminder_intents WHERE subpoena_id=r)<>5 THEN RAISE EXCEPTION 'FAIL duplicate plan';END IF;n:=n+1;
+ BEGIN PERFORM wf_secure.court_change_candidate(a,r,'cancelled',null,'Fictional cancellation');RAISE EXCEPTION USING ERRCODE='ZX002',MESSAGE='FAIL officer changes date';EXCEPTION WHEN insufficient_privilege THEN n:=n+1;END;
+ PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',c,'aal','aal2','exp',extract(epoch from now()+interval '1 hour')::bigint,'session_id',cs,'role','authenticated')::text,true);
+ replacement:=wf_secure.court_change_candidate(a,r,'rescheduled',h+interval '2 days','Fictional continuance');
+ IF replacement IS NULL OR replacement=r OR NOT EXISTS(SELECT 1 FROM wf_secure.court_subpoena_changes WHERE previous_id=r AND replacement_id=replacement AND kind='rescheduled') THEN RAISE EXCEPTION 'FAIL revision link';END IF;n:=n+1;
+ IF NOT EXISTS(SELECT 1 FROM wf_secure.court_subpoena_receipts WHERE subpoena_id=r AND signed_at=t) OR EXISTS(SELECT 1 FROM wf_secure.court_subpoena_receipts WHERE subpoena_id=replacement) THEN RAISE EXCEPTION 'FAIL preserved receipt and fresh signature';END IF;n:=n+1;
+ IF EXISTS(SELECT 1 FROM wf_secure.court_reminder_intents WHERE subpoena_id=r AND cancelled_at IS NULL) OR (SELECT count(*) FROM wf_secure.court_reminder_intents WHERE subpoena_id=replacement AND cancelled_at IS NULL)<>5 THEN RAISE EXCEPTION 'FAIL old reminder cancellation';END IF;n:=n+1;
+ BEGIN PERFORM wf_secure.court_change_candidate(a,r,'cancelled',null,'Fictional stale change');RAISE EXCEPTION USING ERRCODE='ZX002',MESSAGE='FAIL stale revision';EXCEPTION WHEN insufficient_privilege THEN n:=n+1;END;
+ j:=wf_secure.court_calendar_candidate(a,true,now(),h+interval '3 days');
+ IF jsonb_array_length(j)<>3 OR NOT EXISTS(SELECT 1 FROM jsonb_array_elements(j) x WHERE x->>'id'=r::text AND x->>'status'='rescheduled' AND x->>'replacement_id'=replacement::text) THEN RAISE EXCEPTION 'FAIL calendar history';END IF;n:=n+1;
+ PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',o,'aal','aal2','exp',extract(epoch from now()+interval '1 hour')::bigint,'session_id',os,'role','authenticated')::text,true);
+ BEGIN PERFORM wf_secure.court_acknowledge_candidate(a,r,'Fictional officer',true);RAISE EXCEPTION USING ERRCODE='ZX002',MESSAGE='FAIL obsolete signature';EXCEPTION WHEN insufficient_privilege THEN n:=n+1;END;
+ PERFORM wf_secure.court_acknowledge_candidate(a,replacement,'Fictional officer',true);n:=n+1;
+ PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',c,'aal','aal2','exp',extract(epoch from now()+interval '1 hour')::bigint,'session_id',cs,'role','authenticated')::text,true);
+ PERFORM wf_secure.court_change_candidate(a,replacement,'cancelled',null,'Fictional cancellation');
+ IF NOT EXISTS(SELECT 1 FROM wf_secure.court_subpoena_changes WHERE previous_id=replacement AND kind='cancelled') OR EXISTS(SELECT 1 FROM wf_secure.court_reminder_intents WHERE subpoena_id=replacement AND cancelled_at IS NULL) THEN RAISE EXCEPTION 'FAIL cancellation';END IF;n:=n+1;
+ BEGIN PERFORM wf_secure.court_plan_candidate(replacement);RAISE EXCEPTION USING ERRCODE='ZX002',MESSAGE='FAIL cancelled reminders revived';EXCEPTION WHEN insufficient_privilege THEN n:=n+1;END;
+ PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',o,'aal','aal2','exp',extract(epoch from now()+interval '1 hour')::bigint,'session_id',os,'role','authenticated')::text,true);
  UPDATE public.staff_access SET enabled=false WHERE user_id=o;
  BEGIN PERFORM wf_secure.court_calendar_candidate(a,false,now(),h+interval '2 days');RAISE EXCEPTION USING ERRCODE='ZX002',MESSAGE='FAIL disabled employee';EXCEPTION WHEN insufficient_privilege THEN n:=n+1;END;
- IF n<>16 THEN RAISE EXCEPTION 'FAIL assertion count %',n;END IF;
+ IF n<>28 THEN RAISE EXCEPTION 'FAIL assertion count %',n;END IF;
  RAISE EXCEPTION USING ERRCODE='ZX001',MESSAGE='Rollback fictional court fixtures';
  EXCEPTION WHEN SQLSTATE 'ZX001' THEN NULL;END;
  PERFORM set_config('request.jwt.claims','{}',true);
