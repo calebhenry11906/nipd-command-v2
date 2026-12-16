@@ -30,6 +30,34 @@ async function run(){
   });
   const page=await ctx.newPage(),errors=[];
   page.on("pageerror",e=>errors.push(e.message));
+  // Exercise the shipped universal login, not the retired secure.html.
+  const authPage=await ctx.newPage();
+  const authSdk=`export function createClient(){
+   const scenario=new URLSearchParams(location.search).get("scenario");let eventCallback;
+   return {auth:{getUser:async()=>({data:{user:null},error:null}),getSession:async()=>{if(scenario==="recovery")eventCallback?.("PASSWORD_RECOVERY");return {data:{session:null},error:null}},onAuthStateChange:cb=>{eventCallback=cb;return {data:{subscription:{unsubscribe(){}}}}},resetPasswordForEmail:async(email,options)=>{window.__resetFixture={email,redirectTo:options.redirectTo};return {error:scenario==="error"?{message:"Fictional provider error"}:null}},updateUser:async({password})=>{window.__updatedFixture=password.length;return {error:null}},signOut:async({scope})=>{window.__logoutFixture=scope;return {error:null}},mfa:{getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:"aal1"}})}}};
+  }`;
+  await authPage.route("https://esm.sh/**",r=>r.fulfill({status:200,contentType:"application/javascript",headers:{"access-control-allow-origin":"*"},body:authSdk}));
+  await authPage.goto(base+"/leave-secure.html?scenario=accepted");
+  await authPage.locator("#forgot").click();await authPage.locator("#resetEmail").fill("nipd-test-officer@example.invalid");
+  await authPage.locator("#resetRequest button").first().click();
+  await authPage.locator("#feedback").getByText(/Delivery is not confirmed/).waitFor();
+  assert.deepEqual(await authPage.evaluate(()=>window.__resetFixture),{email:"nipd-test-officer@example.invalid",redirectTo:base+"/leave-secure.html?recovery=1"});
+  await authPage.goto(base+"/leave-secure.html?scenario=error");
+  await authPage.locator("#forgot").click();await authPage.locator("#resetEmail").fill("nipd-test-officer@example.invalid");
+  await authPage.locator("#resetRequest button").first().click();
+  await authPage.locator("#feedback").getByText(/Password recovery could not be completed/).waitFor();
+  assert.equal(await authPage.locator("#resetRequest").isVisible(),true);
+  await authPage.goto(base+"/leave-secure.html?recovery=1");
+  await authPage.locator("#feedback").getByText(/Recovery link unavailable or expired/).waitFor();
+  assert.equal(await authPage.locator("#recoveryForm").isHidden(),true);
+  await authPage.goto(base+"/leave-secure.html?recovery=1&scenario=recovery");
+  await authPage.locator("#newPassword").fill("fictional-test-password");await authPage.locator("#confirmPassword").fill("fictional-test-password");
+  await authPage.locator("#recoveryForm button").first().click();
+  await authPage.locator("#feedback").getByText(/Password changed/).waitFor();
+  assert.equal(await authPage.evaluate(()=>window.__logoutFixture),"global");
+  assert.equal(await authPage.locator("#newPassword").inputValue(),"");
+  await authPage.close();
+  console.log("PASS "+label+" current login reset request, provider error, expired callback and recovery sign-out");
   await page.goto(base+"/index.html");
   await page.waitForFunction(()=>typeof window.NIPD_SECURE_CLIENT!=="undefined"&&typeof window.NIPD_PROFILE_OPEN==="function");
   assert.equal(await page.locator("#role").count(),0);
