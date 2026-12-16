@@ -1,10 +1,10 @@
 {
-  "captured": "2026-12-14",
+  "captured": "2026-12-16",
   "source": "Workforce Staging migration metadata only",
   "status": "BLOCKED_NOT_A_REPLAY_PLAN",
-  "migration_count": 116,
-  "repository_sql_files": 39,
-  "filename_matches": 37,
+  "migration_count": 117,
+  "repository_sql_files": 40,
+  "filename_matches": 38,
   "warning": "A filename match does not prove SQL equivalence. Historical migrations may mix schema, test seeds, and real personnel. No migration payloads copied. Production baseline not inspected. Do not replay this inventory.",
   "entries": [
     {
@@ -701,6 +701,12 @@
       "version": "20261214072819",
       "name": "coverage_recheck_releasing_authority_lock_order",
       "repository_file": "sql/coverage_recheck_releasing_authority_lock_order.sql",
+      "classification": "REVIEW_SCHEMA_AND_DATA"
+    },
+    {
+      "version": "20261216075031",
+      "name": "notification_expired_final_lease",
+      "repository_file": "sql/notification_expired_final_lease.sql",
       "classification": "REVIEW_SCHEMA_AND_DATA"
     }
   ]
