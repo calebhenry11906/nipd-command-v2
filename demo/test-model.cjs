@@ -1,11 +1,26 @@
 const vm=require('node:vm'),assert=require('node:assert/strict'),fs=require('node:fs');
-const nodes={};const document={getElementById:id=>nodes[id]??=( {value:'',innerHTML:'',textContent:'',addEventListener(){},focus(){},showModal(){},close(){}} ),querySelectorAll:()=>[],addEventListener(){}};
+const nodes={};const document={getElementById:id=>nodes[id]??=( {value:'',innerHTML:'',textContent:'',addEventListener(){},querySelectorAll(){return []},setAttribute(){},focus(){},showModal(){},close(){}} ),querySelectorAll:()=>[],addEventListener(){}};
 const ctx=vm.createContext({document,window:{scrollTo(){},print(){}},console,assert});
 vm.runInContext(fs.readFileSync(__dirname+'/demo.js','utf8'),ctx);
 vm.runInContext(`
 const go=(p,id)=>{persona=p;page=id;render();return $("screen").innerHTML};
 for(const m of modules){assert.ok(go("admin",m[0]).includes("page-title"),m[2])}
 assert.equal(modules.length,17);
+assert.equal(navGroups.length,6);
+assert.equal(new Set(navGroups.flatMap(g=>g.items)).size,17);
+assert.deepEqual([...navGroups.flatMap(g=>g.items)].sort(),modules.map(m=>m[0]).sort());
+assert.equal((navMarkup("desktop").match(/aria-expanded="false"/g)||[]).length,4);
+assert.throws(()=>validateRoster({version:1,people:[{name:"Example",rank:"Officer",email:"bad"}]}));
+assert.throws(()=>validateRoster({version:1,people:[{name:"Same Name",rank:"Officer"},{name:"Same Name",rank:"Officer"}]}));
+assert.throws(()=>validateRoster({version:1,people:[{name:"<script>",rank:"Officer"}]}));
+installRoster({version:1,people:[{name:"Sample Chief",rank:"Chief of Police"},{name:"Sample Officer",rank:"Officer"},{name:"Sample Sergeant",rank:"Sergeant"}]});
+assert.equal(byId("admin").name,"Sample Chief");
+assert.equal(byId("admin").directoryRank,"Chief of Police");
+assert.equal(byId("officer").name,"Sample Officer");
+assert.ok(go("admin","directory").includes("Sample Officer"));
+assert.ok(!go("outside","directory").includes("Sample Officer"));
+uninstallRoster();persona="admin";assert.equal(byId("officer").name,"Demo Morgan");assert.equal(localRoster,null);
+
 assert.equal(countStaff(days[0],"Alpha").count,4);
 persona="sgt";action("approve","102");assert.equal(state.requests.find(r=>r.id===102).status,"second");action("approve","102");assert.equal(state.requests.find(r=>r.id===102).status,"second");
 persona="lt";action("approve","102");assert.equal(state.requests.find(r=>r.id===102).status,"approved");assert.equal(countStaff(days[0],"Alpha").count,5);

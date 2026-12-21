@@ -4,8 +4,9 @@ const assert=require('node:assert/strict');
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
  const desktop=await browser.newPage({viewport:{width:1440,height:900}}), failures=[],network=[];
  desktop.on('pageerror',err=>failures.push(err.message));desktop.on('console',m=>{if(m.type()==='error')failures.push(m.text())});desktop.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:8765/'))network.push(r.url())});
- await desktop.goto('http://127.0.0.1:8765/');const modules=await desktop.locator('#nav button').evaluateAll(bs=>bs.map(b=>b.dataset.value));
- const nav=async id=>desktop.locator('#nav [data-value="'+id+'"]').click();
+ await desktop.goto('http://127.0.0.1:8765/');const modules=await desktop.locator('#nav [data-act=nav]').evaluateAll(bs=>bs.map(b=>b.dataset.value));
+ const openModule=async(root,id)=>{const item=root.locator('[data-value="'+id+'"]');if(!await item.isVisible())await item.locator('xpath=ancestor::div[contains(@class,"nav-group")]').locator('[data-group-toggle]').click();await item.click()};
+ const nav=async id=>openModule(desktop.locator('#nav'),id);
  const role=async id=>desktop.selectOption('#persona',id);
  const click=async(action,value)=>{let loc=desktop.locator('[data-act="'+action+'"]'+(value===undefined?'':'[data-value="'+value+'"]'));await loc.first().click()};
  const contains=async text=>assert.ok((await desktop.locator('#screen').innerText()).includes(text),text);
@@ -13,6 +14,7 @@ const assert=require('node:assert/strict');
  const submit=async()=>desktop.locator('#dialog-submit').click();
  for(const id of modules){await nav(id);assert.ok(await desktop.locator('#page-title').isVisible(),id);}
  assert.equal(modules.length,17);
+ const schedule=desktop.locator('#nav [data-group-toggle=scheduling]');await schedule.hover();assert.equal(await schedule.getAttribute('aria-expanded'),'true');await desktop.locator('#main').hover();assert.equal(await schedule.getAttribute('aria-expanded'),'false');
  await nav('dashboard');await desktop.screenshot({path:'/tmp/nipd-demo-desktop.png'});
  // two-stage coverage, linked staffing
  await nav('staffing');await contains('4 / 5');await role('officer2');await nav('coverage');await contains('Alpha coverage');await role('sgt');await click('approve','102');await status('Awaiting final review');await role('lt');await click('approve','102');await status('Approved');await nav('staffing');await contains('5 / 5');
@@ -37,6 +39,6 @@ const assert=require('node:assert/strict');
  await role('officer');await nav('notifications');await click('read-all');await status('marked read');await desktop.locator('#reset').click();await desktop.locator('[name=confirm]').selectOption('yes');await submit();await status('Demo reset');
  assert.deepEqual(network,[]);assert.deepEqual(failures,[]);
  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:1,hasTouch:true});await mobile.goto('http://127.0.0.1:8765/');await mobile.screenshot({path:'/tmp/nipd-demo-mobile.png'});
- for(const id of modules){await mobile.selectOption('#mobile',id);assert.ok(await mobile.locator('#page-title').isVisible());assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),id+' mobile overflow');}
+ for(const id of modules){await mobile.locator('#mobile-toggle').click();await openModule(mobile.locator('#mobile'),id);assert.ok(await mobile.locator('#page-title').isVisible());assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),id+' mobile overflow');}
  await browser.close();console.log('PASS desktop and mobile: 17 modules, linked request/approval, staffing, overtime, equipment, security details, on-call, policy acknowledgment, court reschedule, master schedule, suspension/revocation, agency isolation, notifications and reset; no external requests or console errors');
 })().catch(err=>{console.error(err);process.exit(1)});

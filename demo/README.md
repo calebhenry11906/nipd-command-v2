@@ -5,7 +5,8 @@ Run locally: `python -m http.server 8765 --directory demo` from repository root.
 `node demo/test-demo.cjs` runs the interactive browser workflow against the local server when Playwright and Chromium are available.
 The presentation is isolated from the existing app; do not merge it into a production release or enable uncertified real workflows.
 
-## Verification (December 21, 2026)
-- Public demo: https://nipd-command-demo.vercel.app/ (separate Vercel project, deployment dpl_6C2bH9JTmYHCdbc8nm65sn67UmgA, READY).
-- Local VM model passed all 17 renderers and linked simulated workflows. Live Chrome opened every module, approved a coverage request twice (Alpha Jan 4 moved from 4/5 to 5/5), submitted and approved a vacation request twice, then verified the request tracker and in-app notifications. Reload restored fixture state. Desktop layout visually checked.
-- Local Playwright could not launch because the Chromium executable was missing; mobile browser test remains unexecuted. No live authentication, email delivery, actual data mutation or production acceptance claimed.
+## Presentation navigation and private roster
+The desktop sidebar now has six top-level selections. Hover or click a category to open its submenu; use Tab and Enter to operate disclosures with a keyboard. Mobile uses a tap-to-expand Modules menu.
+Click Load NIPD roster to choose the separately supplied private JSON file. Format: {"version":1,"people":[{"name":"Example Name","rank":"Officer"}]}. The browser reads it locally; the public source and deployment contain no real names, contacts, assignments or records. The CSP denies network connections. Roster names and rank are in memory only and disappear with Clear roster or reload. All shifts, permissions, status and other activity are fictional demo scenarios, even when local names are shown.
+
+Verification 2026-12-21: local VM model passed all 17 module renderers and cross-module simulated workflows; roster validator and all 55 name/rank entries verified in memory without including any names in repository/deployment assets. Live Vercel deployment dpl_GZqm3rUwtw6Cg5FN3xB2b88GUtwa READY. Live desktop browser confirmed collapsed six-category sidebar, hover flyout, submenu click, and navigation to all 17 modules without demo-origin errors. Actual local file chooser and mobile browser tests remain pending; public deployment contains only fictional fixtures. No staging or production workforce database was changed.

@@ -2,6 +2,14 @@
 const $=id=>document.getElementById(id);
 const modules=[
 ["dashboard","▦","Dashboard"],["auth","◉","Authentication"],["directory","♙","Employee Directory"],["admin","⚙","Administration"],["shifts","▤","Shift Assignments"],["staffing","▥","Staffing Board"],["coverage","⊕","Shift Coverage"],["transfers","⇄","Shift Transfers"],["leave","▢","Vacation & Training"],["overtime","◷","Overtime & Time"],["security","⬡","Security Details"],["oncall","☎","On-Call Management"],["equipment","◇","Equipment Management"],["policies","▱","Policies & Directives"],["court","▣","Court Subpoenas"],["requests","☷","My Requests"],["notifications","●","Notifications"]];
+const navGroups=[
+ {id:"dashboard",title:"Dashboard",icon:"▦",items:["dashboard"]},
+ {id:"personnel",title:"Personnel",icon:"♙",items:["directory","admin","auth"]},
+ {id:"scheduling",title:"Scheduling",icon:"▤",items:["shifts","staffing","coverage","transfers","oncall"]},
+ {id:"requests",title:"Requests & Time",icon:"☷",items:["leave","overtime","requests"]},
+ {id:"resources",title:"Resources & Duties",icon:"◇",items:["security","equipment","policies","court"]},
+ {id:"notifications",title:"Notifications",icon:"●",items:["notifications"]}
+];
 const days=["2027-01-04","2027-01-05","2027-01-06","2027-01-07","2027-01-08","2027-01-09","2027-01-10"];
 const shifts=["Alpha","Bravo","Charlie","Delta"];
 const people=[
@@ -15,7 +23,45 @@ const people=[
 {id:"records",name:"Demo Rowan",rank:"Records clerk",shift:"Records",agency:"Demo agency A"},
 {id:"outside",name:"Demo Skyler",rank:"Officer",shift:"Alpha",agency:"Demo agency B"}];
 for(const shift of shifts.slice(1)){people.push({id:"sgt-"+shift,name:"Demo "+shift+" Sergeant",rank:"Sergeant",shift,agency:"Demo agency A"},{id:"lt-"+shift,name:"Demo "+shift+" Lieutenant",rank:"Lieutenant",shift,agency:"Demo agency A"})}
+const fictionalPeople=people.map(p=>({...p}));
+let localRoster=null;
 const byId=id=>people.find(p=>p.id===id);
+function validateRoster(raw){
+ if(!raw||typeof raw!=="object"||Array.isArray(raw)||raw.version!==1||!Array.isArray(raw.people)||raw.people.length<1||raw.people.length>250||Object.keys(raw).some(k=>!["version","people"].includes(k)))throw Error("Use the private NIPD roster JSON file, version 1.");
+ const seen=new Set();
+ return raw.people.map(p=>{
+  if(!p||typeof p!=="object"||Array.isArray(p)||Object.keys(p).some(k=>!["name","rank"].includes(k))||typeof p.name!=="string"||typeof p.rank!=="string")throw Error("Roster entries must contain only names and ranks.");
+  const name=p.name.trim(),rank=p.rank.trim();
+  if(name.length<2||name.length>100||rank.length<2||rank.length>65||/[<>\x00-\x1f\x7f]/.test(name+rank))throw Error("Invalid name or rank in roster.");
+  const key=name.toLocaleLowerCase();if(seen.has(key))throw Error("Duplicate name in roster.");seen.add(key);
+  return {name,rank};
+ });
+}
+function installRoster(raw){
+ const rows=validateRoster(raw);
+ const used=new Set();
+ const take=rank=>{const row=rows.find(x=>!used.has(x.name)&&x.rank.toLowerCase()===rank.toLowerCase());if(row)used.add(row.name);return row};
+ const mapped=fictionalPeople.map(p=>{
+  if(p.id==="outside")return {...p};
+  const r=take(p.id==="admin"?"Chief of Police":p.rank==="Records clerk"?"Records Clerk":p.rank);
+  return r?{...p,name:r.name,directoryRank:r.rank,localName:true}:{...p};
+ });
+ const extras=rows.filter(r=>!used.has(r.name)).map((r,i)=>({id:"local-"+i,name:r.name,rank:r.rank,directoryRank:r.rank,shift:"Demo unassigned",agency:"Demo agency A",localName:true}));
+ people.splice(0,people.length,...mapped,...extras);
+ localRoster=rows;
+}
+function uninstallRoster(){people.splice(0,people.length,...fictionalPeople.map(p=>({...p})));localRoster=null;}
+function populatePersonas(){
+ const line=p=>'<option value="'+e(p.id)+'">'+e(p.rank+" · "+p.name)+(p.id==="outside"?" (agency B)":"")+'</option>';
+ const primary=people.filter(p=>!p.id.startsWith("local-")),other=people.filter(p=>p.id.startsWith("local-"));
+ $("persona").innerHTML=localRoster?'<optgroup label="Simulated workflow roles">'+primary.map(line).join("")+'</optgroup>'+(other.length?'<optgroup label="Other NIPD personnel">'+other.map(line).join("")+'</optgroup>':""):primary.map(line).join("");
+ $("persona").value=persona;
+}
+function updateRosterUI(){
+ $("mode-description").textContent=localRoster?"Local NIPD names and ranks only. Every assignment, status, approval, staffing count and transaction is fictional; no actual personnel action is recorded.":"No live systems, credentials, email or personnel records. All actions are simulated in this browser.";
+ $("side-mode").textContent=localRoster?"Private roster · local only":"Fictional records only";
+ $("clear-roster").hidden=!localRoster;$("load-roster").hidden=!!localRoster;
+}
 const reviewer=(rank,shift)=>people.find(p=>p.rank===rank&&p.shift===shift)?.id;
 const kinds={coverage:"Shift coverage",transfers:"Shift transfer",leave:"Vacation",training:"Training",overtime:"Overtime",security:"Security detail",equipment:"Equipment"};
 const twoStage=new Set(["coverage","transfers","leave","training","security"]);
@@ -58,8 +104,8 @@ function dashboard(){let own=state.requests.filter(r=>r.owner===persona),short=i
 '<div class="split">'+panel("My recent requests",requestRows(own.slice(0,4)),link("My Requests","requests"))+panel("Quick actions",listItem("Submit leave","Follow the two-stage review",link("Open","leave"))+listItem("Review staffing","Inspect shortage indicators",link("Open","staffing"))+listItem("Role demonstration","Switch persona without signing in",link("Open","auth")))+"</div>"+panel("All approved modules",tiles())}
 function auth(){return title("Authentication","Demonstrate account lifecycle without real credentials.")+
 panel("Demo identity",listItem(current().name,current().rank+" · "+current().agency,tag(active()?"Active":state.suspended.includes(persona)?"Suspended":"Signed out",active()?"good":"bad"))+listItem("Password authentication","No password is collected or checked",button("Simulate sign-in","auth-step","Password"))+listItem("Password recovery","No email is sent; no real recovery link",button("Simulate recovery","auth-step","Recovery"))+listItem("Passkey","No device registration occurs",button("Simulate passkey","auth-step","Passkey"))+listItem("Multifactor authentication","Demonstration of enrollment only",button(state.mfa.includes(persona)?"MFA enrolled (demo)":"Simulate enrollment","mfa"))+listItem("Session revocation","Only changes the fictional session",button("Simulate sign-out","revoke",persona,true)))+panel("Authentication activity",state.auth.filter(a=>a.startsWith(current().name+" · ")).length?state.auth.filter(a=>a.startsWith(current().name+" · ")).map(a=>listItem(a,"Local demonstration only")).join(""):'<div class="empty">Choose an authentication action to see simulated activity.</div>')}
-function directory(){let rows=people.filter(p=>sameAgency(p.id)&&(!dirQuery||(p.name+" "+p.rank+" "+p.shift).toLowerCase().includes(dirQuery.toLowerCase())));return title("Employee Directory","Fictional employees, ranks and assignments.")+panel("Agency directory",'<div class="toolbar"><label>Search <input id="dir-search" type="search" value="'+e(dirQuery)+'" placeholder="Name, rank or shift"></label></div>'+table(["Employee","Rank","Assignment","Status"],rows.map(p=>[e(p.name),e(p.rank),e(p.shift),state.suspended.includes(p.id)?tag("Suspended","bad"):tag("Active","good")])))}
-function admin(){if(!isAdmin())return title("Administration","Administrator-only actions in the demonstration.")+panel("Access restricted",'<p>Choose Demo Jordan (System administrator) in the persona selector to demonstrate administration.</p>');return title("Administration","Fictional account controls and audit activity.")+panel("Account management",table(["Employee","Role","Status","Actions"],people.filter(p=>sameAgency(p.id)).map(p=>[e(p.name),e(p.rank),state.suspended.includes(p.id)?tag("Suspended","bad"):tag("Active","good"),p.id==="admin"?"Current administrator":'<div class="actions">'+button(state.suspended.includes(p.id)?"Restore":"Suspend","suspend",p.id,true)+button("Revoke session","revoke",p.id,true)+'</div>'])))+panel("Audit history",state.audit.slice(0,18).map(a=>listItem(a,"Fictional event")).join(""))}
+function directory(){let rows=people.filter(p=>sameAgency(p.id)&&(!dirQuery||(p.name+" "+p.rank+" "+(p.directoryRank||"")+" "+p.shift).toLowerCase().includes(dirQuery.toLowerCase())));return title("Employee Directory",localRoster?"Local NIPD names and ranks; assignments and statuses are simulated.":"Fictional employees, ranks and assignments.")+panel("Agency directory",'<div class="toolbar"><label>Search <input id="dir-search" type="search" value="'+e(dirQuery)+'" placeholder="Name, rank or shift"></label></div>'+table(["Employee","Rank","Assignment","Status"],rows.map(p=>[e(p.name),e(p.directoryRank||p.rank),e(p.shift),state.suspended.includes(p.id)?tag("Suspended (demo)","bad"):tag("Active (demo)","good")])))}
+function admin(){if(!isAdmin())return title("Administration","Administrator-only actions in the demonstration.")+panel("Access restricted",'<p>Choose the System administrator in the demo persona selector to demonstrate administration.</p>');return title("Administration","Fictional account controls and audit activity.")+panel("Account management",table(["Employee","Role","Status","Actions"],people.filter(p=>sameAgency(p.id)).map(p=>[e(p.name),e(p.rank),state.suspended.includes(p.id)?tag("Suspended","bad"):tag("Active","good"),p.id==="admin"?"Current administrator":'<div class="actions">'+button(state.suspended.includes(p.id)?"Restore":"Suspend","suspend",p.id,true)+button("Revoke session","revoke",p.id,true)+'</div>'])))+panel("Audit history",state.audit.slice(0,18).map(a=>listItem(a,"Fictional event")).join(""))}
 function shiftsPage(){return title("Shift Assignments","Exercise draft planning and certification with a fictional week.",button("Generate weekly draft","draft"))+panel("Patrol rotation",table(["Shift","Duty type","Minimum staff","Assignment window"],shifts.map((s,i)=>[e(s),i%2?"Night":"Day","5 (2 supervisors) ",i%2?"17:45 – 05:45":"05:45 – 17:45"])))+panel("Master schedule drafts",state.drafts.length?table(["Draft","Period","Status","Action"],state.drafts.map(d=>[e("Draft "+d.id),"Jan 4–10, 2027",tag(d.certified?"Demo certified":"Draft",d.certified?"good":"warn"),d.certified?"—":button("Certify demo draft","certify",d.id)])):'<div class="empty">Generate a fictional patrol schedule draft to demonstrate certification.</div>')+panel("Scheduled staffing",'<p>Review calculated staffing levels alongside confirmed demo coverage, leave and transfer adjustments.</p>'+requestRows(visibleRequests().filter(r=>r.kind==="transfers"&&r.status==="approved")),link("Open staffing board","staffing"))}
 function staffingPage(){return title("Staffing Board","Fictional staffing counts · minimum 5 staff and 2 supervisors.",button("Print demo board","print","",true))+panel("Staffing overview",'<div class="toolbar"><label>View <select id="staff-view">'+["Daily","Weekly","Monthly"].map(v=>'<option '+(staffView===v?"selected":"")+'>'+v+'</option>').join("")+'</select></label><label>Date <select id="staff-day">'+days.map(d=>'<option '+(staffDay===d?"selected":"")+'>'+d+'</option>').join("")+'</select></label></div>'+(staffView==="Monthly"?'<p>Demo contains records for Jan 4–10 only; other January dates have no fixture data.</p>':"")+table(["Date","Shift","Available","Supervisors","Fill","Readiness","Action"],staffingRows()))}
 function workflow(kind,name,desc){let list=visibleRequests().filter(r=>r.kind===kind||(kind==="leave"&&r.kind==="training"));return title(name,desc,button(kind==="coverage"?"Volunteer for coverage":kind==="transfers"?"Request transfer":kind==="leave"?"Request vacation / training":kind==="overtime"?"Log time":kind==="equipment"?"Request equipment":"New request","new",kind))+panel("Workflow",'<div class="flow"><span>1. Submit</span><span>2. First reviewer</span>'+(twoStage.has(kind)?'<span>3. Final reviewer</span>':"")+'<span>Decision</span></div><p>Switch to the Sergeant for the request’s shift for first review and that shift’s Lieutenant for final review where required. Your own request cannot be approved.</p>')+panel("Requests",requestRows(list),link("My Requests","requests"))+(kind==="overtime"?panel("Time summary",'<div class="metrics">'+metric("Approved demo hours",list.filter(r=>r.status==="approved").reduce((n,r)=>n+(r.hours||0),0),"Selected agency / persona")+metric("Single work period limit","18h","Demonstration rule")+metric("Pay-period warning","120h","14-day reference threshold")+'</div>'):"")+(kind==="equipment"?panel("Fictional inventory",table(["Item","Available","Issued"],["Portable radio","Body camera","Duty vest"].map(item=>[item,e(Math.max(0,5-state.requests.filter(r=>state.equipmentIssued.includes(r.id)&&r.item===item).length)),e(state.requests.filter(r=>state.equipmentIssued.includes(r.id)&&r.item===item).length)]))):"")}
@@ -70,8 +116,8 @@ function policy(){return title("Policies & Directives","Example documents and lo
 function court(){const rows=state.court.filter(r=>sameAgency(r.owner)&&(r.owner===persona||staff()||persona==="records"));return title("Court Subpoenas","Fictional court calendar and receipt acknowledgment.",persona==="records"?button("Enter subpoena","court-new"):"")+panel("Appearance calendar",table(["Reference","Employee","Court","Date / time","Receipt","Actions"],rows.map(r=>[e("DEMO-"+r.id),e(byId(r.owner).name),e(r.court),e(r.date+" "+r.time),tag(r.signed?"Acknowledged":r.status,r.signed?"good":"warn"),r.status==="Cancelled"?"—":'<div class="actions">'+(r.owner===persona&&!r.signed?button("Acknowledge","court-ack",r.id):"")+(persona==="records"?button("Reschedule","court-change",r.id,true)+button("Cancel","court-cancel",r.id,true):"")+'</div>'])))+panel("Receipt & reminder history",rows.map(r=>listItem("DEMO-"+r.id,r.history.length?r.history.join(" · "):"No changes; reminder delivery is simulated.")).join("")||'<div class="empty">No appearances assigned.</div>')}
 function requests(){return title("My Requests","Track requests and review decisions across modules.")+panel("My submissions",requestRows(state.requests.filter(r=>r.owner===persona)))+panel("My review queue",requestRows(reviewable()))}
 function notifications(){let list=state.notifications.filter(n=>n.to===persona);return title("Notifications","Local in-app messages for the selected demo persona.",button("Mark all read","read-all","",true))+panel("Inbox",list.map(n=>listItem(n.text,n.read?"Read":"New",n.read?tag("Read","good"):tag("Unread","warn"))).join("")||'<div class="empty">No fictional notifications.</div>')}
-function navTo(id){if(!modules.some(m=>m[0]===id))return;page=id;notice="";dirQuery="";render();$("main").focus({preventScroll:true});window.scrollTo(0,0)}
-function render(){const person=current();$("persona").value=persona;$("mobile").value=page;document.querySelectorAll(".navbtn").forEach(b=>b.setAttribute("aria-current",b.dataset.value===page?"page":"false"));$("status").innerHTML=notice?'<div class="notice '+(error?"error":"")+'">'+e(notice)+'</div>':"";
+function navTo(id){if(!modules.some(m=>m[0]===id))return;page=id;notice="";dirQuery="";closeNavMenus();render();$("main").focus({preventScroll:true});window.scrollTo(0,0)}
+function render(){const person=current();$("persona").value=persona;document.querySelectorAll(".navbtn[data-value]").forEach(b=>b.setAttribute("aria-current",b.dataset.value===page?"page":"false"));document.querySelectorAll("[data-group-toggle]").forEach(b=>{const group=navGroups.find(g=>g.id===b.dataset.groupToggle);b.classList.toggle("category-current",group.items.includes(page));});$("status").innerHTML=notice?'<div class="notice '+(error?"error":"")+'">'+e(notice)+'</div>':"";
 if(!active()&&page!=="auth"){ $("screen").innerHTML=title("Fictional session restricted","This persona cannot access demo workforce records.")+panel("Account restricted",'<p>Use Authentication to simulate signing in again, or switch to the administrator if the account is suspended.</p>',link("Authentication","auth"));return;}
 if(!isA()&&!["dashboard","auth","directory","requests","notifications"].includes(page)){$("screen").innerHTML=title(modules.find(m=>m[0]===page)[2],"Separate fictional agency.")+panel("No agency A records exposed",'<p>This persona belongs to Demo agency B. Switch to an agency A persona to demonstrate this module.</p>');return;}
 const view={dashboard,auth,directory,admin,shifts:shiftsPage,staffing:staffingPage,coverage:()=>workflow("coverage","Shift Coverage","Volunteer for a staffing gap and demonstrate two independent reviews."),transfers:()=>workflow("transfers","Shift Transfers","Submit a shift transfer and track supervisor decisions."),leave:()=>workflow("leave","Vacation & Training","Request time away or training with two-stage review."),overtime:()=>workflow("overtime","Overtime & Time Management","Record time and demonstrate review and hour warnings."),security,oncall,equipment:()=>workflow("equipment","Equipment Management","Request and issue fictional inventory."),policies:policy,court,requests,notifications};$("screen").innerHTML=view[page]();}
@@ -88,7 +134,7 @@ if(act==="issue"){if(!r||!canIssue(r))return flash("Only approved items can be i
 if(act==="suspend"){if(!isAdmin()||val==="admin"||!sameAgency(val))return flash("Not permitted.",true);if(state.suspended.includes(val))state.suspended=state.suspended.filter(x=>x!==val);else state.suspended.push(val);audit("Changed account status: "+byId(val).name);return flash("Fictional account status updated.");}
 if(act==="revoke"){if(!(isAdmin()&&sameAgency(val))&&val!==persona)return flash("Not permitted.",true);if(!state.revoked.includes(val))state.revoked.push(val);state.auth.unshift(byId(val).name+" · simulated session revoked");audit("Simulated revocation: "+byId(val).name);return flash("Demo session revocation recorded. No real session affected.");}
 if(act==="draft"){if(!staff()||isAdmin())return flash("Choose a supervisory persona other than the administrator to generate a draft.",true);state.drafts.unshift({id:state.next++,created:persona,certified:false});audit("Generated draft");return flash("Fictional weekly draft generated.");}
-if(act==="certify"){let d=state.drafts.find(x=>x.id===id);if(!d||!isAdmin()||d.created===persona)return flash("Certification requires Demo Jordan and a draft created by a different persona.",true);d.certified=true;audit("Certified fictional draft");return flash("Demo draft certified. No operational schedule activated.");}
+if(act==="certify"){let d=state.drafts.find(x=>x.id===id);if(!d||!isAdmin()||d.created===persona)return flash("Certification requires the demo administrator and a draft created by a different persona.",true);d.certified=true;audit("Certified fictional draft");return flash("Demo draft certified. No operational schedule activated.");}
 if(act==="release-detail"||act==="pickup"){let d=state.details.find(x=>x.id===id);if(!d)return flash("Detail not found.",true);if(act==="release-detail"&&d.owner===persona&&d.status==="Assigned"){d.status="Released";audit("Released detail");return flash("Detail available for pickup. Switch to another officer.");}if(act==="pickup"&&d.owner!==persona&&d.status==="Released"){let req={id:state.next++,kind:"security",title:"Detail pickup · "+d.date.slice(5),owner:persona,day:d.date,shift:"Alpha",detailId:d.id,status:"pending",reviews:[]};state.requests.unshift(req);d.status="Pending approval";notify(reviewer("Sergeant","Alpha"),"Detail pickup awaiting review");return flash("Pickup requested; both simulated reviews are required.");}return flash("Detail is unavailable.",true);}
 if(act==="oncall"||act==="oncall-release"){if(act==="oncall"&&!state.oncall[val]){state.oncall[val]=persona;return flash("On-call slot volunteered.");}if(act==="oncall-release"&&state.oncall[val]===persona){delete state.oncall[val];return flash("On-call slot released.");}return flash("Slot unavailable.",true);}
 if(act==="policy"){let p=policies.find(x=>x[0]===val);if(!p)return;showForm(p[1],[{label:p[2]+" Confirm fictional receipt",name:"ack",options:[["","Select acknowledgment"],["yes","Acknowledge"]]}],data=>{if(data.ack!=="yes")throw Error("Acknowledgment required.");state.policyAcks[persona+"|"+val]=true;notify(persona,p[1]+" acknowledged");audit("Acknowledged "+p[0]);return "Fictional document acknowledged."});return;}
@@ -100,9 +146,45 @@ $("dialog").addEventListener("close",()=>{dialogAction=null});
 document.addEventListener("click",event=>{let b=event.target.closest("[data-act]");if(b)action(b.dataset.act,b.dataset.value)});
 document.addEventListener("change",event=>{const id=event.target.id;if(id==="staff-view"){staffView=event.target.value;render()}if(id==="staff-day"){staffDay=event.target.value;render()}if(id==="dir-search"){dirQuery=event.target.value;render()}});
 $("persona").addEventListener("change",()=>{persona=$("persona").value;notice="";dirQuery="";render()});
-$("mobile").addEventListener("change",()=>navTo($("mobile").value));
-$("reset").addEventListener("click",()=>{showForm("Reset demonstration",[{label:"Discard all fictional changes?",name:"confirm",options:[["","Select"],["yes","Yes, restore example records"]]}],data=>{if(data.confirm!=="yes")throw Error("Select Yes to reset.");state=fresh();persona="admin";page="dashboard";staffView="Weekly";staffDay=days[0];return "Demo reset to original fictional examples.";})});
-$("nav").innerHTML=modules.map(m=>'<button type="button" class="navbtn" data-act="nav" data-value="'+m[0]+'"><span aria-hidden="true">'+e(m[1])+'</span>'+e(m[2])+'</button>').join("");
-$("mobile").innerHTML=modules.map(m=>'<option value="'+m[0]+'">'+e(m[2])+'</option>').join("");
-$("persona").innerHTML=people.map(p=>'<option value="'+p.id+'">'+e(p.rank+" · "+p.name)+(p.id==="outside"?" (agency B)":"")+'</option>').join("");
-state=fresh();render();
+$("reset").addEventListener("click",()=>{showForm("Reset demonstration",[{label:"Discard all fictional changes?",name:"confirm",options:[["","Select"],["yes","Yes, restore example records"]]}],data=>{if(data.confirm!=="yes")throw Error("Select Yes to reset.");state=fresh();persona="admin";page="dashboard";staffView="Weekly";staffDay=days[0];closeNavMenus();return "Demo reset to original fictional examples.";})});
+function navButton(m){return '<button type="button" class="navbtn" data-act="nav" data-value="'+e(m[0])+'"><span aria-hidden="true">'+e(m[1])+'</span>'+e(m[2])+'</button>'}
+function navMarkup(prefix){
+ return navGroups.map(g=>g.items.length===1?navButton(modules.find(m=>m[0]===g.items[0])):
+ '<div class="nav-group" data-group="'+e(g.id)+'"><button type="button" class="navbtn category-toggle" data-group-toggle="'+e(g.id)+'" aria-controls="'+prefix+'-'+e(g.id)+'" aria-expanded="false"><span aria-hidden="true">'+e(g.icon)+'</span><b>'+e(g.title)+'</b><span class="chevron" aria-hidden="true">›</span></button><div class="subnav" id="'+prefix+'-'+e(g.id)+'" hidden>'+g.items.map(id=>navButton(modules.find(m=>m[0]===id))).join("")+'</div></div>').join("");
+}
+function setGroup(group,open){
+ const toggle=group.querySelector("[data-group-toggle]"), sub=group.querySelector(".subnav");
+ toggle.setAttribute("aria-expanded",String(open));sub.hidden=!open;
+}
+function closeNavMenus(){
+ document.querySelectorAll(".nav-group").forEach(g=>{g.dataset.pinned="false";setGroup(g,false)});
+ $("mobile").hidden=true;$("mobile-toggle").setAttribute("aria-expanded","false");
+}
+function attachNav(root,hover){
+ for(const group of root.querySelectorAll(".nav-group")){
+  const toggle=group.querySelector("[data-group-toggle]");
+  const collapseOthers=()=>root.querySelectorAll(".nav-group").forEach(g=>{if(g!==group){g.dataset.pinned="false";setGroup(g,false)}});
+  toggle.addEventListener("click",()=>{const open=group.dataset.pinned!=="true";collapseOthers();group.dataset.pinned=String(open);setGroup(group,open)});
+  if(hover){
+   group.addEventListener("pointerenter",event=>{if(event.pointerType==="mouse"||event.pointerType==="pen"){collapseOthers();setGroup(group,true)}});
+   group.addEventListener("pointerleave",()=>{if(group.dataset.pinned!=="true"&&!group.contains(document.activeElement))setGroup(group,false)});
+  }
+  group.addEventListener("focusout",event=>{if(!group.contains(event.relatedTarget)&&group.dataset.pinned!=="true")setGroup(group,false)});
+  group.addEventListener("keydown",event=>{if(event.key==="Escape"){group.dataset.pinned="false";setGroup(group,false);toggle.focus();event.stopPropagation()}});
+ }
+}
+$("nav").innerHTML=navMarkup("desktop");$("mobile").innerHTML=navMarkup("mobile");
+attachNav($("nav"),true);attachNav($("mobile"),false);
+$("mobile-toggle").addEventListener("click",()=>{const open=$("mobile").hidden;$("mobile").hidden=!open;$("mobile-toggle").setAttribute("aria-expanded",String(open));});
+$("load-roster").addEventListener("click",()=>$("roster-file").click());
+$("roster-file").addEventListener("change",async event=>{
+ const file=event.target.files?.[0];if(!file)return;
+ try{
+  if(file.size>65536)throw Error("Roster file is too large.");
+  installRoster(JSON.parse(await file.text()));
+  state=fresh();persona="admin";page="dashboard";dirQuery="";closeNavMenus();populatePersonas();updateRosterUI();
+  flash(localRoster.length+" local NIPD names and ranks loaded; all other records remain simulated.");
+ }catch(err){flash("Roster not loaded: "+err.message,true)}finally{event.target.value="";}
+});
+$("clear-roster").addEventListener("click",()=>{uninstallRoster();state=fresh();persona="admin";page="dashboard";dirQuery="";closeNavMenus();populatePersonas();updateRosterUI();flash("Private roster cleared. Fictional people restored.");});
+populatePersonas();updateRosterUI();state=fresh();render();
