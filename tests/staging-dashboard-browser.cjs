@@ -61,6 +61,8 @@ async function run(){
   await page.goto(base+"/index.html");
   await page.waitForFunction(()=>typeof window.NIPD_SECURE_CLIENT!=="undefined"&&typeof window.NIPD_PROFILE_OPEN==="function");
   assert.equal(await page.locator("#role").count(),0);
+  assert.equal(await page.locator('[data-nav="dashboard"]:visible').first().getAttribute("aria-current"),"page");
+  assert.equal(await page.locator("#quickTiles img").count(),0,"daily links must not fetch favicons");
   assert.equal(await page.locator("#topAction").isHidden(),true);
   assert.equal(await page.locator('[data-nav="settings"]:visible').count(),0);
   assert.doesNotMatch(await page.locator("#dashboard").innerText(),/Sample Weekly Coverage|Demo Employee/);
@@ -97,14 +99,17 @@ async function run(){
     const court=host.querySelectorAll("select")[0];court.value="City Court";court.dispatchEvent(new Event("change"));const city=text();
     court.value="All Courts";court.dispatchEvent(new Event("change"));const search=host.querySelector('input[type="search"]');search.value="test-court-01";search.dispatchEvent(new Event("input"));const filtered=text();
     search.value="";search.dispatchEvent(new Event("input"));const history=host.querySelector('input[type="checkbox"]');history.checked=true;history.dispatchEvent(new Event("change"));const historical=text();
-    return {daily,weekly,monthly,city,filtered,historical,invalid:courtCalendarRows([{id:"bad"}],"2027-01-04","Daily","All Courts","",false)===null};
+    return {daily,weekly,monthly,city,filtered,historical,invalid:courtCalendarRows([{id:"bad"}],"2027-01-04","Daily","All Courts","",false)===null,
+     duplicate:courtCalendarRows([rows[0],rows[0]],"2027-01-04","Daily","All Courts","",false)===null,
+     ambiguous:courtCalendarRows([{...rows[0],hearing_at:"2027-01-04T23:30:00"}],"2027-01-04","Daily","All Courts","",false)===null,
+     overflow:courtCalendarRows([{...rows[0],hearing_at:"2027-02-30T23:30:00Z"}],"2027-01-04","Daily","All Courts","",false)===null};
    }finally{host.remove()}
   });
   assert.match(courtResult.daily,/TEST-COURT-01/);assert.doesNotMatch(courtResult.daily,/TEST-COURT-02|TEST-CANCELLED/);
   assert.match(courtResult.weekly,/TEST-COURT-02/);assert.match(courtResult.monthly,/TEST-COURT-02/);
   assert.match(courtResult.city,/TEST-COURT-02/);assert.doesNotMatch(courtResult.city,/TEST-COURT-01/);
   assert.match(courtResult.filtered,/TEST-COURT-01/);assert.doesNotMatch(courtResult.filtered,/TEST-COURT-02/);
-  assert.match(courtResult.historical,/TEST-CANCELLED/);assert.equal(courtResult.invalid,true);
+  assert.match(courtResult.historical,/TEST-CANCELLED/);assert.equal(courtResult.invalid,true);assert.equal(courtResult.duplicate,true);assert.equal(courtResult.ambiguous,true);assert.equal(courtResult.overflow,true);
   console.log("PASS "+label+" court calendar date ranges, filters, history and lock");
   await page.locator('[data-court-tab="mine"]').click();
   assert.equal(await page.getByRole("button",{name:"Sign and Acknowledge",exact:true}).isDisabled(),true);
@@ -113,6 +118,29 @@ async function run(){
   assert.equal(await page.locator("#moduleCards input:not(:disabled),#moduleCards select:not(:disabled)").count(),0);
   await open("directory");await page.locator("#phase3bDirectory").getByText(/Sign in through the NIPD secure login/).waitFor();
   await open("requests");await page.locator("#nipdMyRequests").getByText(/Sign in through Workforce Staging/).waitFor();
+  const originalClient=await page.evaluate(()=>{
+   window.__originalTrackerClient=window.NIPD_SECURE_CLIENT;
+   window.__trackerRpcCount=0;window.__trackerLevel="aal1";
+   const fixture={id:"fictional-request-id",kind:"Vacation",source:"Leave & Training",status:"approved",created_at:"2027-01-05T05:30:00Z",updated_at:"2027-01-05T06:30:00Z"};
+   window.__trackerFixture=[fixture];
+   window.NIPD_SECURE_CLIENT={auth:{
+    getUser:async()=>({data:{user:{id:"fictional-employee"}},error:null}),
+    mfa:{getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:window.__trackerLevel},error:null})},
+    onAuthStateChange:cb=>{window.__trackerChanged=cb;return {data:{subscription:{unsubscribe(){}}}}}
+   },rpc:async()=>{window.__trackerRpcCount++;return {data:window.__trackerFixture,error:null}}};
+   window.navigate("requests");return true;
+  });
+  assert.equal(originalClient,true);
+  await page.locator("#nipdMyRequests").getByText(/Complete multifactor verification/).waitFor();
+  assert.equal(await page.evaluate(()=>window.__trackerRpcCount),0);
+  await page.evaluate(()=>{window.__trackerLevel="aal2";window.__trackerChanged("TOKEN_REFRESHED")});
+  await page.locator("#nipdMyRequests").getByText(/Vacation · Leave & Training · Approved/).waitFor();
+  assert.equal(await page.evaluate(()=>window.__trackerRpcCount),1);
+  await page.evaluate(()=>{window.__trackerFixture=[window.__trackerFixture[0],window.__trackerFixture[0]];window.__trackerChanged("TOKEN_REFRESHED")});
+  await page.locator("#nipdMyRequests").getByText(/Request records could not be verified/).waitFor();
+  assert.equal(await page.locator("#nipdMyRequests .ops-item").count(),0);
+  await page.evaluate(()=>{window.NIPD_SECURE_CLIENT=window.__originalTrackerClient;delete window.__originalTrackerClient});
+  console.log("PASS "+label+" tracker MFA requirement and duplicate response rejection");
   await open("dashboard");assert.equal(await page.locator("#nipdMyRequests").isHidden(),true);
   // Exercise the actual shipped report component with a fictional authorized RPC payload.
   // Render real tracker component against fictional records matching the SQL integration contract.
