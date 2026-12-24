@@ -56,24 +56,10 @@ function render(){
   const a=node("a",undefined,"daily-link");
   a.href=link.url;a.target="_blank";a.rel="noopener noreferrer";
   a.setAttribute("aria-label","Open "+link.title+" in a new tab");
-  const hostName=new URL(link.url).hostname;
+  // Bookmarks must not contact department sites or third-party favicon services until clicked.
   const iconWrap=node("span",undefined,"daily-link-symbol daily-link-logo");
-  const img=node("img",undefined,"daily-link-favicon");
-  img.alt="";img.width=28;img.height=28;img.loading="lazy";
-  img.referrerPolicy="no-referrer";
-  img.src=new URL("/favicon.ico",link.url).href;
   const fallback=node("span",link.title.trim().slice(0,2).toUpperCase(),"daily-link-fallback");
-  fallback.hidden=true;
-  let fallbackTried=false;
-  img.onerror=()=>{
-   if(!fallbackTried){
-    fallbackTried=true;
-    img.src="https://www.google.com/s2/favicons?domain="+encodeURIComponent(hostName)+"&sz=64";
-    return;
-   }
-   img.hidden=true;fallback.hidden=false;
-  };
-  iconWrap.append(img,fallback);
+  iconWrap.append(fallback);
   a.append(iconWrap);
   const title=node("strong",link.title);
   const host=node("small",new URL(link.url).hostname);
@@ -132,9 +118,10 @@ function openEditor(index=null){
   const title=titleInput.value.trim(),url=safeUrl(urlInput.value);
   if(!title||!url){error.textContent="Enter a link name and a valid HTTPS website URL.";return}
   const entry={id:current?.id||String(Date.now())+"-"+String(links.length),title,url};
+  const previous=links.slice();
   if(index===null){if(links.length>=MAX){error.textContent="Maximum of "+MAX+" links reached.";return}links.push(entry)}
   else links[index]=entry;
-  if(!persist()){error.textContent="This browser could not save your links. Check storage settings.";return}
+  if(!persist()){links=previous;error.textContent="This browser could not save your links. Check storage settings.";return}
   backdrop.remove();render();
  };
  dialog.append(heading,form);backdrop.append(dialog);backdrop.onclick=e=>{if(e.target===backdrop)backdrop.remove()};
