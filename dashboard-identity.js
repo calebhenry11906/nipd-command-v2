@@ -32,7 +32,13 @@ async function loadIdentity(){
   }
   if(requests.status!=="fulfilled"||requests.value.error)return;
   const items=requests.value.data;
-  if(!Array.isArray(items)||!items.every(x=>x&&["id","kind","source","status"].every(k=>typeof x[k]==="string"&&x[k].length>0)&&Number.isFinite(Date.parse(x.updated_at))))return;
+   const ids=new Set();
+  const timestamp=value=>typeof value==="string"&&/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/i.test(value)&&Number.isFinite(Date.parse(value));
+  if(!Array.isArray(items)||!items.every(x=>{
+   if(!x||!["id","kind","source","status"].every(k=>typeof x[k]==="string"&&x[k].trim().length>0)||!timestamp(x.created_at)||!timestamp(x.updated_at)||Date.parse(x.updated_at)<Date.parse(x.created_at))return false;
+   const key=JSON.stringify([x.source,x.kind,x.id]);if(ids.has(key))return false;
+   ids.add(key);return true;
+  }))return;
   const count=document.getElementById("pendingCount"),records=document.getElementById("records");
   if(count)count.textContent=String(items.filter(x=>pendingStates.has(x.status)).length);
   if(records){
@@ -50,4 +56,5 @@ if(typeof previous==="function")window.navigate=function(id){previous(id);if(act
 db.auth.onAuthStateChange(()=>{clear();if(active())setTimeout(loadIdentity,0)});
 document.addEventListener("visibilitychange",()=>{clear();if(active())loadIdentity()});
 window.addEventListener("pagehide",clear);
+window.addEventListener("pageshow",event=>{if(event.persisted){clear();if(active())loadIdentity()}});
 loadIdentity();
