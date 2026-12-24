@@ -6,23 +6,26 @@ let generation=0,subscribed=null,subscription=null;
 const clear=()=>{++generation;panel.replaceChildren()};
 const visible=()=>!panel.hidden&&!document.hidden;
 function bind(client){
- if(subscribed===client)return;
+ if(subscribed===client)return !client||Boolean(subscription);
  subscription?.unsubscribe?.();subscription=null;subscribed=client;
- if(!client)return;
+ if(!client)return true;
  subscription=client.auth.onAuthStateChange(()=>{
   if(client!==subscribed||client!==window.NIPD_SECURE_CLIENT)return;
   clear();if(visible())setTimeout(render,0);
- }).data?.subscription||null;
+ })?.data?.subscription||null;
+ if(!subscription||typeof subscription.unsubscribe!=="function"){subscription=null;subscribed=null;return false}
+ return true;
 }
 async function render(){
  if(!visible())return;
- const client=window.NIPD_SECURE_CLIENT,agency=window.NIPD_SECURE_AGENCY;bind(client);
+ const client=window.NIPD_SECURE_CLIENT,agency=window.NIPD_SECURE_AGENCY;
  const token=++generation;
  const current=()=>token===generation&&visible()&&window.NIPD_SECURE_CLIENT===client&&window.NIPD_SECURE_AGENCY===agency;
  panel.replaceChildren();
  const title=document.createElement("h2");title.textContent="Request Tracker";
  const msg=document.createElement("p");msg.textContent="Loading your authorized submissions…";panel.append(title,msg);
  try{
+  if(!bind(client)){msg.textContent="Session changes cannot be monitored. Reopen secure sign-in.";return}
   if(!client){msg.textContent="Secure data connection is unavailable.";return}
   const {data:{user},error:authError}=await client.auth.getUser();
   if(!current())return;
