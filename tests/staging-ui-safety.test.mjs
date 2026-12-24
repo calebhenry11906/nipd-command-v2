@@ -26,12 +26,12 @@ function mock(){
  }
  const host=new Element('main'),handlers={},events={},responses=[],renders=[],timers=[];
  let authListener;
- let user={id:'fictional-a'};
+ let user={id:'fictional-a'},assurance='aal2';
  const document={hidden:false,getElementById:()=>host,createElement:tag=>new Element(tag),addEventListener:(n,fn)=>{handlers[n]=fn}};
- const client={auth:{getUser:async()=>({data:{user},error:null}),onAuthStateChange:fn=>{authListener=fn}},rpc:()=>new Promise(resolve=>responses.push(resolve))};
+ const client={auth:{getUser:async()=>({data:{user},error:null}),mfa:{getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:assurance},error:null})},onAuthStateChange:fn=>{authListener=fn;return {data:{subscription:{unsubscribe(){}}}}}},rpc:()=>new Promise(resolve=>responses.push(resolve))};
  const window={navigate:()=>{},NIPD_SECURE_CLIENT:client,NIPD_SECURE_AGENCY:'fictional-agency',NIPD_RENDER_REQUEST_LIST:(_,data)=>renders.push(data),addEventListener:(n,fn)=>events[n]=fn};
  vm.runInNewContext(source('my-requests-center.js'),{document,window,setTimeout:fn=>timers.push(fn)});
- return {window,document,handlers,events,responses,renders,timers,panel:host.children[0],changeSession:next=>{user=next;authListener?.('SIGNED_OUT',null)}};
+ return {window,document,handlers,events,responses,renders,timers,panel:host.children[0],setAssurance:next=>{assurance=next},changeSession:next=>{user=next;authListener?.('SIGNED_OUT',null)}};
 }
 test('request tracker accepts current response',async()=>{
  const m=mock();m.window.navigate('requests');await tick();
@@ -59,6 +59,22 @@ test('request tracker rejects invalid response instead of displaying a false emp
  m.responses[0]({data:{unexpected:true},error:null});await tick();
  assert.equal(m.renders.length,0);assert.match(m.panel.children[1].textContent,/could not be verified/);
 });
+test('request tracker never calls the protected RPC at AAL1',async()=>{
+ const m=mock();m.setAssurance("aal1");m.window.navigate("requests");await tick();
+ assert.equal(m.responses.length,0);assert.match(m.panel.children[1].textContent,/Complete multifactor verification/);
+});
+test('request tracker rejects duplicate records',async()=>{
+ const m=mock();m.window.navigate('requests');await tick();
+ const row={id:"same",kind:"Vacation",source:"Leave & Training",status:"approved",created_at:"2026-12-01T06:00:00Z",updated_at:"2026-12-02T06:00:00Z"};
+ m.responses[0]({data:[row,row],error:null});await tick();
+ assert.equal(m.renders.length,0);assert.match(m.panel.children[1].textContent,/could not be verified/);
+});
+test('request tracker refreshes instead of restoring cached data after history navigation',async()=>{
+ const m=mock();m.window.navigate('requests');await tick();
+ m.responses[0]({data:[],error:null});await tick();assert.equal(m.renders.length,1);
+ m.events.pagehide();assert.equal(m.panel.children.length,0);m.events.pageshow({persisted:true});await tick();
+ assert.equal(m.responses.length,2);
+});
 function dashboardMock(){
  class Element{
   constructor(){this.children=[];this.textContent="";this.classList={contains:()=>true}}
@@ -75,7 +91,7 @@ function dashboardMock(){
  vm.runInNewContext(body,{document,db,agency:"fictional",window,setTimeout:f=>timers.push(f)});
  return {nodes,window,document,docEvents,responses,timers,signOut:()=>{signedIn=false;listener()},setAssurance:v=>{assurance=v;listener()}};
 }
-const dashRecord=(id,status)=>({id,kind:"Fictional request "+id,source:"Leave & Training",status,updated_at:"2026-12-01T06:00:00Z"});
+const dashRecord=(id,status)=>({id,kind:"Fictional request "+id,source:"Leave & Training",status,created_at:"2026-12-01T05:00:00Z",updated_at:"2026-12-01T06:00:00Z"});
 test("dashboard displays only valid own request summary and clears immediately on signout",async()=>{
  const m=dashboardMock();await tick();
  assert.equal(m.responses.length,2);
@@ -93,5 +109,11 @@ test("dashboard discards late response after navigation",async()=>{
 test("dashboard never reports malformed records as zero pending",async()=>{
  const m=dashboardMock();await tick();
  for(const r of m.responses)r.resolve({data:r.name==="wf_dashboard_identity"?{rank:"Officer",last_name:"Fictional"}:[{status:"pending"}]});
+ await tick();assert.equal(m.nodes.pendingCount.textContent,"—");
+});
+
+test("dashboard rejects duplicate pending records rather than overcounting",async()=>{
+ const m=dashboardMock();await tick();
+ for(const r of m.responses)r.resolve({data:r.name==="wf_dashboard_identity"?{rank:"Officer",last_name:"Fictional"}:[dashRecord("1","pending"),dashRecord("1","pending")]});
  await tick();assert.equal(m.nodes.pendingCount.textContent,"—");
 });
