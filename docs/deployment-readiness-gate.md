@@ -1,4 +1,13 @@
 # Deployment Release Gate — NIPD Command v2
+
+## December 30, 2026 — Change-control authorization
+The project owner has authorized resumption of work previously deferred by the blanket production-change lock, including verified deployment updates. This removes the administrative hold on remediation and release preparation; it is not itself evidence of operational acceptance. Keep the original 87-item readiness checklist, approved feature freeze, workforce-only scope, server-enforced authorization, MFA, session validation, and privacy protections. Complete isolated testing, regression testing, and recorded evidence before promoting a change that affects live data or workflows. Do not deploy real personnel data through public repository assets.
+
+### Full administrator access and recovery priority
+The owner requested a separate, individually attributable administrator identity with the full Website Administrator role (not a simulated or read-only role). The first task is to establish a protected, fictional-data development environment or a separately approved account recovery and appointment path. Do not publish private account identifiers, passwords, credentials, or recovery links in this public repository. Verify identity ownership and enroll MFA before granting agency access. Use the supported administrator appointment path, record the approval and audit event, and test authorization boundaries, session revocation, and access to all in-scope administrator modules. Do not directly alter role records to circumvent the existing appointment requirements, disable MFA, reset the claimed bootstrap, or remove two-actor safeguards. The former account remains intact until a replacement is verified.
+
+**Operational status remains NO-GO pending evidence.** The database's readiness response is deliberately fail-closed; it must not be changed to `production_ready:true` merely because changes are now authorized. Separate release acceptance from permission to work. No readiness item is marked complete by this change-control update.
+
 **Audit checkpoint:** November 3, 2026 (Central time). **Status: NO-GO for operational deployment.**
 
 ## Purpose
